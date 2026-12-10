@@ -716,6 +716,7 @@ CMainFrame::CMainFrame()
     , m_api(*this)
     , m_subs(*this)
     , m_shaders(*this)
+    , m_frostyCmds(*this)
     , m_cmdline(*this)
     , m_iPlaybackMode(PM_NONE)
     , m_lCurrentChapter(0)
@@ -1681,6 +1682,9 @@ BOOL CMainFrame::OnCmdMsg(UINT nID, int nCode, void* pExtra, AFX_CMDHANDLERINFO*
         return TRUE;
     }
     if (m_shaders.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
+        return TRUE;
+    }
+    if (m_frostyCmds.OnCmdMsg(nID, nCode, pExtra, pHandlerInfo)) {
         return TRUE;
     }
 

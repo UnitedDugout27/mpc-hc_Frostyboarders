@@ -46,6 +46,7 @@
 #include "PPageCapture.h"
 #include "PPageShaders.h"
 #include "PPageAdvanced.h"
+#include "PPageFrosty.h"
 #include "TreePropSheet/TreePropSheet.h"
 #include "DpiHelper.h"
 #include "CMPCThemeUtil.h"
@@ -104,6 +105,7 @@ private:
     CPPageDVD m_dvd;
     CPPageOutput m_output;
     CPPageShaders m_shaders;
+    CPPageFrosty m_frosty;
     CPPageFullscreen m_fullscreen;
     CPPageCapture m_tuner;
     CPPageDPICalc m_dpiCalc;

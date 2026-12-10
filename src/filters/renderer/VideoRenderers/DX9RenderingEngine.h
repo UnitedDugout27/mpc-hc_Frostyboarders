@@ -22,6 +22,7 @@
 
 #include "AllocatorCommon.h"
 #include "RenderersSettings.h"
+#include "FrostyBorders.h"
 #include <d3d9.h>
 #include "d3dx9/d3dx9.h"
 #include "../SubPic/SubPicAllocatorPresenterImpl.h"
@@ -84,6 +85,13 @@ namespace DSObjects
         HRESULT AlphaBlt(const RECT* pSrc, const RECT* pDst, IDirect3DTexture9* pTexture);
 
         HRESULT SetCustomPixelShader(LPCSTR pSrcData, LPCSTR pTarget, bool bScreenSpace);
+
+        // FrostyBorders: replaces MPC-HC's video rectangle with FrostyBorders' layout (crops,
+        // black bars, SIDE_CROP/TB_CROP) when it is on. Returns true if it changed the rectangles.
+        bool FrostyLayout(CRect& srcRect, CRect& destRect);
+        FrostyBorders::CRenderer         m_Frosty;
+        bool                             m_bFrostyActive = false;
+        bool                             m_bFrostyPillar = true;
 
 
     private:

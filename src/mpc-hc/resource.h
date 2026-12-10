@@ -1913,6 +1913,76 @@
 #define IDS_FAVORITES_ADD_PROMPT        58065
 #define IDS_FAVORITES_ADD_PATH          58066
 
+// FrostyBorders
+#define IDD_PPAGEFROSTY                 20090
+#define IDC_FB_ENABLED                  22200
+#define IDC_FB_BLUR                     22201
+#define IDC_FB_BLUR_SPIN                22202
+#define IDC_FB_STRIP                    22203
+#define IDC_FB_STRIP_SPIN               22204
+#define IDC_FB_SMOOTH                   22205
+#define IDC_FB_SMOOTH_SPIN              22206
+#define IDC_FB_FEATHER                  22207
+#define IDC_FB_FEATHER_SPIN             22208
+#define IDC_FB_BRIGHT                   22209
+#define IDC_FB_BRIGHT_SPIN              22210
+#define IDC_FB_CONTRAST                 22211
+#define IDC_FB_CONTRAST_SPIN            22212
+#define IDC_FB_SAT                      22213
+#define IDC_FB_SAT_SPIN                 22214
+#define IDC_FB_GAMMA                    22215
+#define IDC_FB_GAMMA_SPIN               22216
+#define IDC_FB_GRAIN                    22217
+#define IDC_FB_GRAIN_SPIN               22218
+#define IDC_FB_GRAINSTATIC              22219
+#define IDC_FB_SIDECROP                 22220
+#define IDC_FB_TBCROP                   22221
+#define IDC_FB_BARS                     22222
+#define IDC_FB_DARK                     22223
+#define IDC_FB_DARK_SPIN                22224
+#define IDC_FB_COVER                    22225
+#define IDC_FB_COVER_SPIN               22226
+#define IDC_FB_SAMPLES                  22227
+#define IDC_FB_SAMPLES_SPIN             22228
+#define IDC_FB_CROPL                    22229
+#define IDC_FB_CROPL_SPIN               22230
+#define IDC_FB_CROPT                    22231
+#define IDC_FB_CROPT_SPIN               22232
+#define IDC_FB_CROPR                    22233
+#define IDC_FB_CROPR_SPIN               22234
+#define IDC_FB_CROPB                    22235
+#define IDC_FB_CROPB_SPIN               22236
+#define IDC_FB_RESET                    22237
+#define IDC_FB_NOTE                     22238
+#define ID_FROSTY_TOGGLE                33500
+#define ID_FROSTY_BARS                  33501
+#define ID_FROSTY_SIDE_0                33502
+#define ID_FROSTY_SIDE_1                33503
+#define ID_FROSTY_SIDE_2                33504
+#define ID_FROSTY_SIDE_3                33505
+#define ID_FROSTY_SIDE_4                33506
+#define ID_FROSTY_SIDE_5                33507
+#define ID_FROSTY_SIDE_6                33508
+#define ID_FROSTY_TB_0                  33509
+#define ID_FROSTY_TB_1                  33510
+#define ID_FROSTY_TB_2                  33511
+#define ID_FROSTY_TB_3                  33512
+#define ID_FROSTY_TB_4                  33513
+#define ID_FROSTY_TB_5                  33514
+#define ID_FROSTY_TB_6                  33515
+#define ID_FROSTY_SIDE_NEXT             33516
+#define ID_FROSTY_TB_NEXT               33517
+#define ID_FROSTY_FEATHER_NEXT          33518
+#define ID_FROSTY_BLUR_NEXT             33519
+#define ID_FROSTY_OPTIONS               33520
+#define IDS_FROSTY_TOGGLE               58100
+#define IDS_FROSTY_BARS                 58101
+#define IDS_FROSTY_SIDE_NEXT            58102
+#define IDS_FROSTY_TB_NEXT              58103
+#define IDS_FROSTY_FEATHER_NEXT         58104
+#define IDS_FROSTY_BLUR_NEXT            58105
+#define IDS_FROSTY_OPTIONS              58106
+
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED

@@ -45,6 +45,7 @@
 #include "DiscController.h"
 #include "FavoritesRecent.h"
 #include "VideoGeometry.h"
+#include "FrostyCommands.h"
 #include "ApiBridge.h"
 #include "SubtitleController.h"
 #include "ShaderController.h"
@@ -349,6 +350,7 @@ public:
     CApiBridge m_api;
     CSubtitleController m_subs;
     CShaderController m_shaders;
+    CFrostyCommands m_frostyCmds;
     CCommandLine m_cmdline;
 private:
 

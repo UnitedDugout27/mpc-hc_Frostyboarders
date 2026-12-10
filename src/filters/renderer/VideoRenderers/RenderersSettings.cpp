@@ -60,6 +60,28 @@ void CRenderersSettings::CAdvRendererSettings::SetDefault()
     bDesktopSizeBackBuffer            = false;
 }
 
+void CRenderersSettings::CFrostySettings::SetDefault()
+{
+    bEnabled      = true;
+    iBlur         = 100;
+    iStrip        = 25;
+    iSmoothing    = 50;
+    iFeather      = 0;
+    iBrightness   = 0;
+    iContrast     = 100;
+    iSaturation   = 85;
+    iGamma        = 100;
+    iGrain        = 5;
+    bGrainStatic  = true;
+    iSideCrop     = 0;
+    iTBCrop       = 0;
+    bBarsDetect   = true;
+    iBarsDarkness = 40;
+    iBarsCoverage = 50;
+    iBarsSamples  = 12;
+    iCropLeft = iCropTop = iCropRight = iCropBottom = 0;
+}
+
 /////////////////////////////////////////////////////////////////////////////
 // CRenderersData construction
 

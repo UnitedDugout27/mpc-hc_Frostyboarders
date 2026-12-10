@@ -110,6 +110,37 @@ public:
 
     CAdvRendererSettings m_AdvRendSets;
 
+    // FrostyBorders: blurred, stretched copies of the picture's edges fill the borders,
+    // with SVP-style crop presets and black bars detection (EVR-CP / VMR-9 renderless).
+    class CFrostySettings
+    {
+    public:
+        CFrostySettings() { SetDefault(); }
+
+        bool    bEnabled;       // off = normal MPC-HC behaviour
+        int     iBlur;          // blur radius, pixels at 1080 lines (10..300)
+        int     iStrip;         // % of the picture stretched into each border (5..50)
+        int     iSmoothing;     // temporal smoothing % (0..90)
+        int     iFeather;       // fade over the picture edge, pixels at 1080 lines (0..540)
+        int     iBrightness;    // -50..50 (0-255 scale)
+        int     iContrast;      // % (50..150)
+        int     iSaturation;    // % (0..150)
+        int     iGamma;         // x100 (50..200)
+        int     iGrain;         // 0..20, like AddGrainC var
+        bool    bGrainStatic;
+        int     iSideCrop;      // SIDE_CROP %: 0 = off, 100 = to screen. Crops the bottom only
+        int     iTBCrop;        // TB_CROP %: 0 = off, 100 = to screen. Crops left and right evenly
+        bool    bBarsDetect;    // black bars detection
+        int     iBarsDarkness;  // BB_DARKNESS, video level (16 = black)
+        int     iBarsCoverage;  // BB_COVERAGE %
+        int     iBarsSamples;   // clear frames measured before the result is locked
+        int     iCropLeft, iCropTop, iCropRight, iCropBottom;   // manual crops, video pixels
+
+        void    SetDefault();
+    };
+
+    CFrostySettings m_Frosty;
+
     int         iAPSurfaceUsage;
     int         iDX9Resizer;
     bool        fVMR9MixerMode;

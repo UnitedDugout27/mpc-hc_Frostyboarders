@@ -53,6 +53,9 @@
     <ClCompile Include="Dither.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="FrostyBorders.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="DX9RenderingEngine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -122,6 +125,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Dither.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="FrostyBorders.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="DX9RenderingEngine.h">

@@ -60,6 +60,7 @@ CPPageSheet::CPPageSheet(LPCTSTR pszCaption, IFilterGraph* pFG, CWnd* pParentWnd
     AddPage(&m_dvd);
     AddPage(&m_output);
     AddPage(&m_shaders);
+    AddPage(&m_frosty);
     AddPage(&m_fullscreen);
     AddPage(&m_tuner);
 #if USE_LAVFILTERS

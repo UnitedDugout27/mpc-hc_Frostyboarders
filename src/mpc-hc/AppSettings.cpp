@@ -800,6 +800,14 @@ static constexpr wmcmd_base default_wmcmds[] = {
 
     { ID_PLAYLIST_TOGGLE_SHUFFLE,           0, 0,                 IDS_PLAYLIST_TOGGLE_SHUFFLE },
     { ID_AUDIOSHIFT_ONOFF,                  0, 0,                 IDS_AUDIOSHIFT_ONOFF },
+
+    { ID_FROSTY_TOGGLE,                   'F', FCONTROL | FSHIFT, IDS_FROSTY_TOGGLE },
+    { ID_FROSTY_BARS,                     'B', FCONTROL | FSHIFT, IDS_FROSTY_BARS },
+    { ID_FROSTY_SIDE_NEXT,                'S', FCONTROL | FSHIFT, IDS_FROSTY_SIDE_NEXT },
+    { ID_FROSTY_TB_NEXT,                  'T', FCONTROL | FSHIFT, IDS_FROSTY_TB_NEXT },
+    { ID_FROSTY_FEATHER_NEXT,               0, 0,                 IDS_FROSTY_FEATHER_NEXT },
+    { ID_FROSTY_BLUR_NEXT,                  0, 0,                 IDS_FROSTY_BLUR_NEXT },
+    { ID_FROSTY_OPTIONS,                    0, 0,                 IDS_FROSTY_OPTIONS },
 };
 
 void CAppSettings::CreateCommands()
@@ -2596,6 +2604,31 @@ void CAppSettings::UpdateRenderersData(bool fSave)
 
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("EVROutputRange"), ars.iEVROutputRange);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("ConvertHLGToSDR"), ars.bHLGToSDR);
+
+        // FrostyBorders
+        const CRenderersSettings::CFrostySettings& fb = r.m_Frosty;
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Enabled"), fb.bEnabled);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Blur"), fb.iBlur);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Strip"), fb.iStrip);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Smoothing"), fb.iSmoothing);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Feather"), fb.iFeather);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Brightness"), fb.iBrightness);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Contrast"), fb.iContrast);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Saturation"), fb.iSaturation);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Gamma"), fb.iGamma);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Grain"), fb.iGrain);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_GrainStatic"), fb.bGrainStatic);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_SideCrop"), fb.iSideCrop);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_TBCrop"), fb.iTBCrop);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsDetect"), fb.bBarsDetect);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsDarkness"), fb.iBarsDarkness);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsCoverage"), fb.iBarsCoverage);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsSamples"), fb.iBarsSamples);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropLeft"), fb.iCropLeft);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropTop"), fb.iCropTop);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropRight"), fb.iCropRight);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropBottom"), fb.iCropBottom);
+
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("EVRHighColorRes"), ars.bEVRHighColorResolution);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("EVRForceInputHighColorRes"), ars.bEVRForceInputHighColorResolution);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("EVREnableFrameTimeCorrection"), ars.bEVREnableFrameTimeCorrection);
@@ -2657,6 +2690,32 @@ void CAppSettings::UpdateRenderersData(bool fSave)
 
         ars.iEVROutputRange = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("EVROutputRange"), DefaultSettings.iEVROutputRange);
         ars.bHLGToSDR = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("ConvertHLGToSDR"), DefaultSettings.bHLGToSDR);
+
+        // FrostyBorders
+        CRenderersSettings::CFrostySettings& fb = r.m_Frosty;
+        const CRenderersSettings::CFrostySettings fbDefault;
+        fb.bEnabled = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Enabled"), fbDefault.bEnabled);
+        fb.iBlur = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Blur"), fbDefault.iBlur);
+        fb.iStrip = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Strip"), fbDefault.iStrip);
+        fb.iSmoothing = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Smoothing"), fbDefault.iSmoothing);
+        fb.iFeather = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Feather"), fbDefault.iFeather);
+        fb.iBrightness = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Brightness"), fbDefault.iBrightness);
+        fb.iContrast = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Contrast"), fbDefault.iContrast);
+        fb.iSaturation = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Saturation"), fbDefault.iSaturation);
+        fb.iGamma = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Gamma"), fbDefault.iGamma);
+        fb.iGrain = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Grain"), fbDefault.iGrain);
+        fb.bGrainStatic = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_GrainStatic"), fbDefault.bGrainStatic);
+        fb.iSideCrop = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_SideCrop"), fbDefault.iSideCrop);
+        fb.iTBCrop = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_TBCrop"), fbDefault.iTBCrop);
+        fb.bBarsDetect = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsDetect"), fbDefault.bBarsDetect);
+        fb.iBarsDarkness = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsDarkness"), fbDefault.iBarsDarkness);
+        fb.iBarsCoverage = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsCoverage"), fbDefault.iBarsCoverage);
+        fb.iBarsSamples = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsSamples"), fbDefault.iBarsSamples);
+        fb.iCropLeft = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropLeft"), fbDefault.iCropLeft);
+        fb.iCropTop = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropTop"), fbDefault.iCropTop);
+        fb.iCropRight = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropRight"), fbDefault.iCropRight);
+        fb.iCropBottom = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropBottom"), fbDefault.iCropBottom);
+
 
         ars.bVMRFlushGPUBeforeVSync = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("VMRFlushGPUBeforeVSync"), DefaultSettings.bVMRFlushGPUBeforeVSync);
         ars.bVMRFlushGPUAfterPresent = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("VMRFlushGPUAfterPresent"), DefaultSettings.bVMRFlushGPUAfterPresent);

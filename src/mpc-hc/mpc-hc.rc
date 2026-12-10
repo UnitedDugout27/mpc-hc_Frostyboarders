@@ -950,6 +950,75 @@ BEGIN
     PUSHBUTTON      "",IDC_NAVIGATION_FILTERSTATIONS,3,46,88,13
 END
 
+IDD_PPAGEFROSTY DIALOGEX 0, 0, 355, 289
+STYLE DS_SETFONT | WS_CHILD
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "FrostyBorders",IDC_STATIC,6,6,170,92
+    CONTROL         "Enable FrostyBorders",IDC_FB_ENABLED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,18,158,10
+    LTEXT           "Blur (pixels at 1080p)",IDC_STATIC,12,34,104,8
+    EDITTEXT        IDC_FB_BLUR,122,32,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_BLUR_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,32,11,13
+    LTEXT           "Edge strip (%)",IDC_STATIC,12,50,104,8
+    EDITTEXT        IDC_FB_STRIP,122,48,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_STRIP_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,48,11,13
+    LTEXT           "Temporal smoothing (%)",IDC_STATIC,12,66,104,8
+    EDITTEXT        IDC_FB_SMOOTH,122,64,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_SMOOTH_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,64,11,13
+    LTEXT           "Feather (pixels at 1080p)",IDC_STATIC,12,82,104,8
+    EDITTEXT        IDC_FB_FEATHER,122,80,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_FEATHER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,80,11,13
+    GROUPBOX        "Border colour and tone",IDC_STATIC,6,102,170,116
+    LTEXT           "Brightness (-50 to 50)",IDC_STATIC,12,118,104,8
+    EDITTEXT        IDC_FB_BRIGHT,122,116,34,13,ES_CENTER | ES_AUTOHSCROLL
+    CONTROL         "",IDC_FB_BRIGHT_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,116,11,13
+    LTEXT           "Contrast (%)",IDC_STATIC,12,134,104,8
+    EDITTEXT        IDC_FB_CONTRAST,122,132,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_CONTRAST_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,132,11,13
+    LTEXT           "Saturation (%)",IDC_STATIC,12,150,104,8
+    EDITTEXT        IDC_FB_SAT,122,148,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_SAT_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,148,11,13
+    LTEXT           "Gamma (x100)",IDC_STATIC,12,166,104,8
+    EDITTEXT        IDC_FB_GAMMA,122,164,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_GAMMA_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,164,11,13
+    LTEXT           "Grain (0 = off)",IDC_STATIC,12,182,104,8
+    EDITTEXT        IDC_FB_GRAIN,122,180,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_GRAIN_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,156,180,11,13
+    CONTROL         "Static grain (off = moving)",IDC_FB_GRAINSTATIC,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,197,158,10
+    GROUPBOX        "Manual crop, every video (video pixels)",IDC_STATIC,6,222,170,61
+    LTEXT           "Left",IDC_STATIC,12,238,30,8
+    EDITTEXT        IDC_FB_CROPL,42,236,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_CROPL_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,76,236,11,13
+    LTEXT           "Right",IDC_STATIC,96,238,30,8
+    EDITTEXT        IDC_FB_CROPR,126,236,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_CROPR_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,160,236,11,13
+    LTEXT           "Top",IDC_STATIC,12,256,30,8
+    EDITTEXT        IDC_FB_CROPT,42,254,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_CROPT_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,76,254,11,13
+    LTEXT           "Bottom",IDC_STATIC,96,256,30,8
+    EDITTEXT        IDC_FB_CROPB,126,254,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_CROPB_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,160,254,11,13
+    GROUPBOX        "Crop to shrink the borders",IDC_STATIC,182,6,167,66
+    LTEXT           "Side borders (crops the bottom only):",IDC_STATIC,188,18,155,8
+    COMBOBOX        IDC_FB_SIDECROP,188,28,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Top/bottom borders (crops left and right evenly):",IDC_STATIC,188,44,155,8
+    COMBOBOX        IDC_FB_TBCROP,188,54,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "Black bars detection",IDC_STATIC,182,76,167,78
+    CONTROL         "Find and crop black bars",IDC_FB_BARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,188,88,155,10
+    LTEXT           "Darkness (16 = black)",IDC_STATIC,188,104,110,8
+    EDITTEXT        IDC_FB_DARK,298,102,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_DARK_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,102,11,13
+    LTEXT           "Coverage (%)",IDC_STATIC,188,120,110,8
+    EDITTEXT        IDC_FB_COVER,298,118,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_COVER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,118,11,13
+    LTEXT           "Frames checked",IDC_STATIC,188,136,110,8
+    EDITTEXT        IDC_FB_SAMPLES,298,134,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_SAMPLES_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,134,11,13
+    GROUPBOX        "About",IDC_STATIC,182,158,167,125
+    LTEXT           "",IDC_FB_NOTE,188,170,155,90
+    PUSHBUTTON      "Reset FrostyBorders settings",IDC_FB_RESET,188,263,155,14
+END
+
 IDD_PPAGESUBMISC DIALOGEX 0, 0, 355, 289
 STYLE DS_SETFONT | WS_CHILD
 FONT 9, "Segoe UI", 400, 0, 0x1
@@ -1719,6 +1788,34 @@ BEGIN
             END
             MENUITEM "&Correct Monitor/Desktop AR Diff", ID_VIEW_VF_COMPMONDESKARDIFF
         END
+        POPUP "Frosty&Borders"
+        BEGIN
+            MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
+            MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+            MENUITEM SEPARATOR
+            POPUP "&Side Borders Crop (bottom only)"
+            BEGIN
+                MENUITEM "&Disabled",                   ID_FROSTY_SIDE_0
+                MENUITEM "&To Screen",                  ID_FROSTY_SIDE_1
+                MENUITEM "&75%",                        ID_FROSTY_SIDE_2
+                MENUITEM "&50%",                        ID_FROSTY_SIDE_3
+                MENUITEM "&45%",                        ID_FROSTY_SIDE_4
+                MENUITEM "&30%",                        ID_FROSTY_SIDE_5
+                MENUITEM "&25%",                        ID_FROSTY_SIDE_6
+            END
+            POPUP "To&p/Bottom Borders Crop"
+            BEGIN
+                MENUITEM "&Disabled",                   ID_FROSTY_TB_0
+                MENUITEM "&To Screen",                  ID_FROSTY_TB_1
+                MENUITEM "&75%",                        ID_FROSTY_TB_2
+                MENUITEM "&50%",                        ID_FROSTY_TB_3
+                MENUITEM "&45%",                        ID_FROSTY_TB_4
+                MENUITEM "&30%",                        ID_FROSTY_TB_5
+                MENUITEM "&25%",                        ID_FROSTY_TB_6
+            END
+            MENUITEM SEPARATOR
+            MENUITEM "FrostyBorders &Options...",  ID_FROSTY_OPTIONS
+        END
         POPUP "P&nS Frame Adjust"
         BEGIN
             MENUITEM "&Increase Size",              ID_VIEW_INCSIZE
@@ -1948,6 +2045,34 @@ BEGIN
                 MENUITEM "Assume &square pixels (SAR)", ID_ASPECTRATIO_SAR
             END
             MENUITEM "&Correct Monitor/Desktop AR Diff", ID_VIEW_VF_COMPMONDESKARDIFF
+        END
+        POPUP "Frosty&Borders"
+        BEGIN
+            MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
+            MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+            MENUITEM SEPARATOR
+            POPUP "&Side Borders Crop (bottom only)"
+            BEGIN
+                MENUITEM "&Disabled",                   ID_FROSTY_SIDE_0
+                MENUITEM "&To Screen",                  ID_FROSTY_SIDE_1
+                MENUITEM "&75%",                        ID_FROSTY_SIDE_2
+                MENUITEM "&50%",                        ID_FROSTY_SIDE_3
+                MENUITEM "&45%",                        ID_FROSTY_SIDE_4
+                MENUITEM "&30%",                        ID_FROSTY_SIDE_5
+                MENUITEM "&25%",                        ID_FROSTY_SIDE_6
+            END
+            POPUP "To&p/Bottom Borders Crop"
+            BEGIN
+                MENUITEM "&Disabled",                   ID_FROSTY_TB_0
+                MENUITEM "&To Screen",                  ID_FROSTY_TB_1
+                MENUITEM "&75%",                        ID_FROSTY_TB_2
+                MENUITEM "&50%",                        ID_FROSTY_TB_3
+                MENUITEM "&45%",                        ID_FROSTY_TB_4
+                MENUITEM "&30%",                        ID_FROSTY_TB_5
+                MENUITEM "&25%",                        ID_FROSTY_TB_6
+            END
+            MENUITEM SEPARATOR
+            MENUITEM "FrostyBorders &Options...",  ID_FROSTY_OPTIONS
         END
         POPUP "P&nS Frame Adjust"
         BEGIN
@@ -2261,6 +2386,34 @@ BEGIN
                     MENUITEM "Assume &square pixels (SAR)", ID_ASPECTRATIO_SAR
                 END
                 MENUITEM "&Correct Monitor/Desktop AR Diff", ID_VIEW_VF_COMPMONDESKARDIFF
+            END
+            POPUP "Frosty&Borders"
+            BEGIN
+                MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
+                MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+                MENUITEM SEPARATOR
+                POPUP "&Side Borders Crop (bottom only)"
+                BEGIN
+                    MENUITEM "&Disabled",                   ID_FROSTY_SIDE_0
+                    MENUITEM "&To Screen",                  ID_FROSTY_SIDE_1
+                    MENUITEM "&75%",                        ID_FROSTY_SIDE_2
+                    MENUITEM "&50%",                        ID_FROSTY_SIDE_3
+                    MENUITEM "&45%",                        ID_FROSTY_SIDE_4
+                    MENUITEM "&30%",                        ID_FROSTY_SIDE_5
+                    MENUITEM "&25%",                        ID_FROSTY_SIDE_6
+                END
+                POPUP "To&p/Bottom Borders Crop"
+                BEGIN
+                    MENUITEM "&Disabled",                   ID_FROSTY_TB_0
+                    MENUITEM "&To Screen",                  ID_FROSTY_TB_1
+                    MENUITEM "&75%",                        ID_FROSTY_TB_2
+                    MENUITEM "&50%",                        ID_FROSTY_TB_3
+                    MENUITEM "&45%",                        ID_FROSTY_TB_4
+                    MENUITEM "&30%",                        ID_FROSTY_TB_5
+                    MENUITEM "&25%",                        ID_FROSTY_TB_6
+                END
+                MENUITEM SEPARATOR
+                MENUITEM "FrostyBorders &Options...",  ID_FROSTY_OPTIONS
             END
             POPUP "P&nS Frame Adjust"
             BEGIN
@@ -4368,6 +4521,18 @@ BEGIN
     IDS_MODERN_THEME_STYLE_WINDOWS11 "Windows 11"
     IDS_PPAGEADVANCED_SUB_GLYPH_CACHE_MB "Subtitle glyph cache limit in MB. The internal subtitle renderer's cache grows up to this limit on scripts that need it."
     IDS_AUDIO_BOOST_WARNING "WARNING: Boosting audio volume can in some situations have a negative effect on audio quality due to overflow.\n\nThere are two better and safer methods for increasing volume:\n1) Enabling mixing in the internal audio decoder settings.\nInternal Filters > Audio Decoder > Mixing\nThis is recommended if you have stereo speakers or headphones.\nTo increase loudness of voices, set center mix level to 1.0 in the mixing settings.\n2) Enable Normalize"
+END
+
+STRINGTABLE
+BEGIN
+    IDD_PPAGEFROSTY                 "FrostyBorders"
+    IDS_FROSTY_TOGGLE               "FrostyBorders: On/Off"
+    IDS_FROSTY_BARS                 "FrostyBorders: Black Bars Detection On/Off"
+    IDS_FROSTY_SIDE_NEXT            "FrostyBorders: Next Side Crop Preset"
+    IDS_FROSTY_TB_NEXT              "FrostyBorders: Next Top/Bottom Crop Preset"
+    IDS_FROSTY_FEATHER_NEXT         "FrostyBorders: Next Feather Step"
+    IDS_FROSTY_BLUR_NEXT            "FrostyBorders: Next Blur Step"
+    IDS_FROSTY_OPTIONS              "FrostyBorders: Options"
 END
 
 #endif    // English (United States) resources

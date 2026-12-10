@@ -412,6 +412,8 @@
     <ClCompile Include="DiscController.cpp" />
     <ClCompile Include="FavoritesRecent.cpp" />
     <ClCompile Include="VideoGeometry.cpp" />
+    <ClCompile Include="FrostyCommands.cpp" />
+    <ClCompile Include="PPageFrosty.cpp" />
     <ClCompile Include="PanNScan.cpp" />
     <ClCompile Include="ApiBridge.cpp" />
     <ClCompile Include="SubtitleController.cpp" />
@@ -1011,6 +1013,8 @@
     <ClInclude Include="DiscController.h" />
     <ClInclude Include="FavoritesRecent.h" />
     <ClInclude Include="VideoGeometry.h" />
+    <ClInclude Include="FrostyCommands.h" />
+    <ClInclude Include="PPageFrosty.h" />
     <ClInclude Include="PanNScan.h" />
     <ClInclude Include="ApiBridge.h" />
     <ClInclude Include="SubtitleController.h" />

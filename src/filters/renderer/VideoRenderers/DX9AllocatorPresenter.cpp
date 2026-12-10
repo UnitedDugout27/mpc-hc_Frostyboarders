@@ -1301,6 +1301,9 @@ STDMETHODIMP_(bool) CDX9AllocatorPresenter::Paint(bool bAll)
     CRect rSrcVid(CPoint(0, 0), GetVisibleVideoSize());
     CRect rDstVid(m_videoRect);
 
+    // FrostyBorders: its own crops and layout, fitted to the window
+    FrostyLayout(rSrcVid, rDstVid);
+
     CRect rSrcPri(CPoint(0, 0), m_windowRect.Size());
     CRect rDstPri(rSrcPri);
 

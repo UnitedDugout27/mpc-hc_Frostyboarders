@@ -1,0 +1,52 @@
+/*
+ * (C) 2026 see Authors.txt
+ *
+ * This file is part of MPC-HC.
+ *
+ * MPC-HC is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * MPC-HC is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#pragma once
+
+class CMainFrame;
+
+// View > FrostyBorders menu and the FrostyBorders hotkeys. Composed into CMainFrame,
+// which routes their commands here from OnCmdMsg.
+class CFrostyCommands : public CCmdTarget
+{
+    CMainFrame& m_frame;
+
+public:
+    explicit CFrostyCommands(CMainFrame& frame);
+
+    afx_msg void OnToggle();
+    afx_msg void OnUpdateToggle(CCmdUI* pCmdUI);
+    afx_msg void OnBars();
+    afx_msg void OnUpdateBars(CCmdUI* pCmdUI);
+    afx_msg void OnSideCrop(UINT nID);
+    afx_msg void OnUpdateSideCrop(CCmdUI* pCmdUI);
+    afx_msg void OnTBCrop(UINT nID);
+    afx_msg void OnUpdateTBCrop(CCmdUI* pCmdUI);
+    afx_msg void OnSideNext();
+    afx_msg void OnTBNext();
+    afx_msg void OnFeatherNext();
+    afx_msg void OnBlurNext();
+    afx_msg void OnOptions();
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    void Changed(const CString& osd);
+};

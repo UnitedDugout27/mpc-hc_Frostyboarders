@@ -20,6 +20,7 @@
 
 #include "stdafx.h"
 #include <algorithm>
+#include <cmath>
 #pragma warning(disable: 5033) // warning C5033: 'register' is no longer a supported storage class
 #include "lcms2/library/include/lcms2.h"
 #include "../../../mpc-hc/resource.h"
@@ -195,6 +196,7 @@ void CDX9RenderingEngine::InitRenderingEngine()
 
 void CDX9RenderingEngine::CleanupRenderingEngine()
 {
+    m_Frosty.Release();
     m_pPSC.Free();
 
     for (int i = 0; i < 4; i++) {
@@ -456,6 +458,16 @@ HRESULT CDX9RenderingEngine::RenderVideoDrawPath(IDirect3DSurface9* pRenderTarge
     void* pVorpTex = pVideoTexture; // Prevent the pointer being overwritten.
     m_pD3DDev->QueryInterface(IID_D3D9VorpVideoCaptureTexture, (void**)&pVorpTex);
 
+    // FrostyBorders, passes 1-3 (into its own small textures) and black bars detection
+    const CRenderersSettings::CFrostySettings& frosty = r.m_Frosty;
+    bool bFrosty = false;
+    if (m_bFrostyActive && m_bD3DX) {
+        const bool bLimitedRange = r.m_AdvRendSets.iEVROutputRange == 1;
+        m_Frosty.SampleBars(m_pD3DDev, m_pVideoTexture[m_nCurSurface], GetVisibleVideoSize(), frosty, bLimitedRange);
+        bFrosty = m_Frosty.Prepare(m_pD3DDev, m_pPSC, m_Caps.PixelShaderVersion, pVideoTexture, srcRect, destRect,
+                                   m_windowRect.Size(), m_bFrostyPillar, frosty);
+    }
+
     // Resize the frame
     Vector dst[4];
     Transform(destRect, dst);
@@ -464,6 +476,11 @@ HRESULT CDX9RenderingEngine::RenderVideoDrawPath(IDirect3DSurface9* pRenderTarge
 
     if (m_ScreenSpacePassCount > 0) {
         hr = m_pD3DDev->Clear(0, nullptr, D3DCLEAR_TARGET, 0, 1.0f, 0);
+    }
+
+    // FrostyBorders, pass 4: the border over the whole window, under the picture
+    if (bFrosty) {
+        m_Frosty.DrawBorder(m_pD3DDev, frosty);
     }
 
     if (srcRect.Size() != destRect.Size()) {
@@ -477,6 +494,11 @@ HRESULT CDX9RenderingEngine::RenderVideoDrawPath(IDirect3DSurface9* pRenderTarge
         }
     } else {
         hr = TextureResize(pVideoTexture, dst, D3DTEXF_POINT, srcRect);
+    }
+
+    // FrostyBorders: fade the border over the picture's edges
+    if (bFrosty) {
+        m_Frosty.DrawFeather(m_pD3DDev, frosty);
     }
 
     // Apply the custom screen size pixel shaders
@@ -1793,4 +1815,39 @@ HRESULT CDX9RenderingEngine::SetCustomPixelShader(LPCSTR pSrcData, LPCSTR pTarge
     Paint(false);
 
     return S_OK;
+}
+
+bool CDX9RenderingEngine::FrostyLayout(CRect& srcRect, CRect& destRect)
+{
+    const CRenderersSettings::CFrostySettings& s = GetRenderersSettings().m_Frosty;
+    m_bFrostyActive = false;
+
+    const CSize visible = GetVisibleVideoSize();
+    const CSize arSize = GetVideoSize(true);
+    const CSize window = m_windowRect.Size();
+    // Off, no video yet, or the picture is rotated/flipped: MPC-HC's own layout
+    if (!s.bEnabled || visible.cx <= 0 || visible.cy <= 0 || arSize.cx <= 0 || arSize.cy <= 0
+            || window.cx <= 0 || window.cy <= 0 || destRect.IsRectEmpty()
+            || m_bDefaultVideoAngleSwitchAR || m_bOtherTransform
+            || m_videoAngle.x != 0 || m_videoAngle.y != 0 || m_videoAngle.z != 0) {
+        return false;
+    }
+
+    // Pixel aspect ratio from the display aspect ratio MPC-HC uses for this video
+    const double par = ((double)arSize.cx / arSize.cy) / ((double)visible.cx / visible.cy);
+    const FrostyBorders::Layout L = FrostyBorders::ComputeLayout(visible.cx, visible.cy, par, window.cx, window.cy,
+                                                                 s, m_Frosty.Bars());
+
+    CRect src((int)std::lround(L.u0 * visible.cx), (int)std::lround(L.v0 * visible.cy),
+              (int)std::lround(L.u1 * visible.cx), (int)std::lround(L.v1 * visible.cy));
+    CRect dst((int)std::lround(L.x), (int)std::lround(L.y),
+              (int)std::lround(L.x + L.w), (int)std::lround(L.y + L.h));
+    if (src.IsRectEmpty() || dst.IsRectEmpty()) {
+        return false;
+    }
+    srcRect = src;
+    destRect = dst;
+    m_bFrostyPillar = L.pillar;
+    m_bFrostyActive = true;
+    return true;
 }
