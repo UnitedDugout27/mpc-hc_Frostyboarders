@@ -102,6 +102,11 @@ void CPPageFrosty::SetupSpin(UINT spinId, int lo, int hi)
 
 BOOL CPPageFrosty::OnInitDialog()
 {
+    // The spin controls fill their edit boxes while the page is being created (before this
+    // runs) and again when their ranges are set. Those are not changes by the user, so
+    // nothing is taken from the controls until the settings have been loaded into them.
+    m_bReady = false;
+    m_bLoading = true;
     __super::OnInitDialog();
 
     m_original = AfxGetAppSettings().m_RenderersSettings.m_Frosty;
@@ -117,11 +122,14 @@ BOOL CPPageFrosty::OnInitDialog()
 
     ToControls(m_original);
     UpdateNote();
+    m_bLoading = false;
+    m_bReady = true;
     return TRUE;
 }
 
 void CPPageFrosty::ToControls(const CRenderersSettings::CFrostySettings& s)
 {
+    const bool wasLoading = m_bLoading;
     m_bLoading = true;
     CheckDlgButton(IDC_FB_ENABLED, s.bEnabled ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(IDC_FB_GRAINSTATIC, s.bGrainStatic ? BST_CHECKED : BST_UNCHECKED);
@@ -131,7 +139,10 @@ void CPPageFrosty::ToControls(const CRenderersSettings::CFrostySettings& s)
     }
     SendDlgItemMessage(IDC_FB_SIDECROP, CB_SETCURSEL, CropPresetIndex(s.iSideCrop));
     SendDlgItemMessage(IDC_FB_TBCROP, CB_SETCURSEL, CropPresetIndex(s.iTBCrop));
-    m_bLoading = false;
+    for (const auto& n : s_numbers) {            // keep each spin's position in step with its box
+        SendDlgItemMessage(n.spin, UDM_SETPOS32, 0, (LPARAM)(s.*(n.field)));
+    }
+    m_bLoading = wasLoading;
 }
 
 void CPPageFrosty::FromControls(CRenderersSettings::CFrostySettings& s)
@@ -158,7 +169,7 @@ void CPPageFrosty::FromControls(CRenderersSettings::CFrostySettings& s)
 
 void CPPageFrosty::OnControlChanged(UINT /*nID*/)
 {
-    if (m_bLoading || !GetSafeHwnd()) {
+    if (!m_bReady || m_bLoading || !GetSafeHwnd()) {
         return;
     }
     FromControls(AfxGetAppSettings().m_RenderersSettings.m_Frosty);   // live: the renderer reads these every frame
@@ -177,6 +188,9 @@ void CPPageFrosty::OnReset()
 
 BOOL CPPageFrosty::OnApply()
 {
+    if (!m_bReady) {
+        return __super::OnApply();
+    }
     CRenderersSettings::CFrostySettings& s = AfxGetAppSettings().m_RenderersSettings.m_Frosty;
     FromControls(s);
     m_original = s;                         // Cancel after Apply keeps what was applied
@@ -186,6 +200,10 @@ BOOL CPPageFrosty::OnApply()
 
 void CPPageFrosty::OnCancel()
 {
+    if (!m_bReady) {
+        __super::OnCancel();
+        return;
+    }
     AfxGetAppSettings().m_RenderersSettings.m_Frosty = m_original;
     ApplyLive();
     __super::OnCancel();

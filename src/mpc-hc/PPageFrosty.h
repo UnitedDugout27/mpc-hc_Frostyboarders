@@ -56,6 +56,7 @@ protected:
 private:
     CRenderersSettings::CFrostySettings m_original;    // as the page found them (for Cancel)
     bool m_bLoading = false;
+    bool m_bReady = false;      // set once OnInitDialog has loaded the settings
 
     void ToControls(const CRenderersSettings::CFrostySettings& s);
     void FromControls(CRenderersSettings::CFrostySettings& s);
