@@ -23,6 +23,7 @@
 #include "MainFrm.h"
 #include "mplayerc.h"
 #include "PPageFrosty.h"
+#include "FrostyProfiles.h"
 
 BEGIN_MESSAGE_MAP(CFrostyCommands, CCmdTarget)
     ON_COMMAND(ID_FROSTY_TOGGLE, OnToggle)
@@ -38,6 +39,10 @@ BEGIN_MESSAGE_MAP(CFrostyCommands, CCmdTarget)
     ON_COMMAND(ID_FROSTY_FEATHER_NEXT, OnFeatherNext)
     ON_COMMAND(ID_FROSTY_BLUR_NEXT, OnBlurNext)
     ON_COMMAND(ID_FROSTY_OPTIONS, OnOptions)
+    ON_COMMAND_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_4, OnStyle)
+    ON_UPDATE_COMMAND_UI_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_4, OnUpdateStyle)
+    ON_COMMAND_RANGE(ID_FROSTY_PROFILE_START, ID_FROSTY_PROFILE_END, OnProfile)
+    ON_COMMAND(ID_FROSTY_PROFILE_NEXT, OnProfileNext)
 END_MESSAGE_MAP()
 
 static CRenderersSettings::CFrostySettings& Frosty()
@@ -151,4 +156,53 @@ void CFrostyCommands::OnBlurNext()
 void CFrostyCommands::OnOptions()
 {
     m_frame.ShowOptions(IDD_PPAGEFROSTY);
+}
+
+void CFrostyCommands::OnStyle(UINT nID)
+{
+    static const LPCTSTR names[] = { _T("Frosty"), _T("Clone"), _T("Clone, zoomed"), _T("Colour gradient"), _T("Plain colour") };
+    const int style = (int)(nID - ID_FROSTY_STYLE_0);
+    Frosty().iStyle = style;
+    Changed(CString(_T("FrostyBorders style: ")) + names[style]);
+}
+
+void CFrostyCommands::OnUpdateStyle(CCmdUI* pCmdUI)
+{
+    pCmdUI->SetRadio(Frosty().iStyle == (int)(pCmdUI->m_nID - ID_FROSTY_STYLE_0));
+}
+
+void CFrostyCommands::SetupProfilesSubMenu(CMPCThemeMenu& menu)
+{
+    while (menu.RemoveMenu(0, MF_BYPOSITION));
+    const int active = FrostyProfiles::ActiveIndex();
+    for (int i = 0; i < FrostyProfiles::Count() && ID_FROSTY_PROFILE_START + i <= ID_FROSTY_PROFILE_END; i++) {
+        if (i == FrostyProfiles::TemplateCount()) {
+            VERIFY(menu.AppendMenu(MF_SEPARATOR));      // templates above, saved profiles below
+        }
+        const UINT id = ID_FROSTY_PROFILE_START + i;
+        VERIFY(menu.AppendMenu(MF_STRING | MF_ENABLED, id, SanitizeMenuLabel(FrostyProfiles::DisplayName(i))));
+        if (i == active) {
+            VERIFY(menu.CheckMenuRadioItem(id, id, id, MF_BYCOMMAND));
+        }
+    }
+}
+
+void CFrostyCommands::OnProfile(UINT nID)
+{
+    const int index = (int)(nID - ID_FROSTY_PROFILE_START);
+    if (index < 0 || index >= FrostyProfiles::Count()) {
+        return;
+    }
+    FrostyProfiles::Apply(index);
+    Changed(_T("FrostyBorders profile: ") + FrostyProfiles::Name(index));
+}
+
+void CFrostyCommands::OnProfileNext()
+{
+    // Cycles through your saved profiles; with none saved, through the templates
+    const int first = (FrostyProfiles::Count() > FrostyProfiles::TemplateCount()) ? FrostyProfiles::TemplateCount() : 0;
+    const int count = FrostyProfiles::Count() - first;
+    const int active = FrostyProfiles::ActiveIndex();
+    const int next = (active >= first) ? first + (active - first + 1) % count : first;
+    OnProfile(ID_FROSTY_PROFILE_START + next);
 }

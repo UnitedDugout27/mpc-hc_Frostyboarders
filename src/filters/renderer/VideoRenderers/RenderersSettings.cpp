@@ -80,6 +80,87 @@ void CRenderersSettings::CFrostySettings::SetDefault()
     iBarsCoverage = 50;
     iBarsSamples  = 12;
     iCropLeft = iCropTop = iCropRight = iCropBottom = 0;
+    iStyle        = FB_STYLE_FROSTY;
+    iBorderColor  = 0x000000;
+    iDivider      = 0;
+    iDividerColor = 0x000000;
+}
+
+namespace
+{
+    using FS = CRenderersSettings::CFrostySettings;
+    struct FrostyIntField { LPCTSTR name; int FS::* field; };
+    struct FrostyBoolField { LPCTSTR name; bool FS::* field; };
+
+    const FrostyIntField s_frostyInts[] = {
+        { _T("Blur"), &FS::iBlur }, { _T("Strip"), &FS::iStrip }, { _T("Smoothing"), &FS::iSmoothing },
+        { _T("Feather"), &FS::iFeather }, { _T("Brightness"), &FS::iBrightness }, { _T("Contrast"), &FS::iContrast },
+        { _T("Saturation"), &FS::iSaturation }, { _T("Gamma"), &FS::iGamma }, { _T("Grain"), &FS::iGrain },
+        { _T("SideCrop"), &FS::iSideCrop }, { _T("TBCrop"), &FS::iTBCrop }, { _T("BarsDarkness"), &FS::iBarsDarkness },
+        { _T("BarsCoverage"), &FS::iBarsCoverage }, { _T("BarsSamples"), &FS::iBarsSamples },
+        { _T("CropLeft"), &FS::iCropLeft }, { _T("CropTop"), &FS::iCropTop }, { _T("CropRight"), &FS::iCropRight },
+        { _T("CropBottom"), &FS::iCropBottom }, { _T("Style"), &FS::iStyle }, { _T("BorderColor"), &FS::iBorderColor },
+        { _T("Divider"), &FS::iDivider }, { _T("DividerColor"), &FS::iDividerColor },
+    };
+    const FrostyBoolField s_frostyBools[] = {
+        { _T("Enabled"), &FS::bEnabled }, { _T("GrainStatic"), &FS::bGrainStatic }, { _T("BarsDetect"), &FS::bBarsDetect },
+    };
+}
+
+CString CRenderersSettings::CFrostySettings::ToString() const
+{
+    CString out, item;
+    for (const auto& f : s_frostyBools) {
+        item.Format(_T("%s=%d;"), f.name, (this->*(f.field)) ? 1 : 0);
+        out += item;
+    }
+    for (const auto& f : s_frostyInts) {
+        item.Format(_T("%s=%d;"), f.name, this->*(f.field));
+        out += item;
+    }
+    return out;
+}
+
+void CRenderersSettings::CFrostySettings::FromString(LPCTSTR str)
+{
+    CString s(str);
+    int pos = 0;
+    for (CString token = s.Tokenize(_T(";"), pos); pos >= 0; token = s.Tokenize(_T(";"), pos)) {
+        const int eq = token.Find(_T('='));
+        if (eq <= 0) {
+            continue;
+        }
+        const CString name = token.Left(eq).Trim();
+        const int value = _ttoi(token.Mid(eq + 1));
+        for (const auto& f : s_frostyBools) {
+            if (name.CompareNoCase(f.name) == 0) {
+                this->*(f.field) = value != 0;
+            }
+        }
+        for (const auto& f : s_frostyInts) {
+            if (name.CompareNoCase(f.name) == 0) {
+                this->*(f.field) = value;
+            }
+        }
+    }
+}
+
+void CRenderersSettings::CFrostySettings::CopyLook(const CFrostySettings& from)
+{
+    iStyle = from.iStyle;
+    iBlur = from.iBlur;
+    iStrip = from.iStrip;
+    iSmoothing = from.iSmoothing;
+    iFeather = from.iFeather;
+    iBrightness = from.iBrightness;
+    iContrast = from.iContrast;
+    iSaturation = from.iSaturation;
+    iGamma = from.iGamma;
+    iGrain = from.iGrain;
+    bGrainStatic = from.bGrainStatic;
+    iBorderColor = from.iBorderColor;
+    iDivider = from.iDivider;
+    iDividerColor = from.iDividerColor;
 }
 
 /////////////////////////////////////////////////////////////////////////////

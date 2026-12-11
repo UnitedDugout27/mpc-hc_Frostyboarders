@@ -998,25 +998,36 @@ BEGIN
     LTEXT           "Bottom",IDC_STATIC,96,256,30,8
     EDITTEXT        IDC_FB_CROPB,126,254,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
     CONTROL         "",IDC_FB_CROPB_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,160,254,11,13
-    GROUPBOX        "Crop to shrink the borders",IDC_STATIC,182,6,167,66
-    LTEXT           "Side borders (crops the bottom only):",IDC_STATIC,188,18,155,8
-    COMBOBOX        IDC_FB_SIDECROP,188,28,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Top/bottom borders (crops left and right evenly):",IDC_STATIC,188,44,155,8
-    COMBOBOX        IDC_FB_TBCROP,188,54,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    GROUPBOX        "Black bars detection",IDC_STATIC,182,76,167,78
-    CONTROL         "Find and crop black bars",IDC_FB_BARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,188,88,155,10
-    LTEXT           "Darkness (16 = black)",IDC_STATIC,188,104,110,8
-    EDITTEXT        IDC_FB_DARK,298,102,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_FB_DARK_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,102,11,13
-    LTEXT           "Coverage (%)",IDC_STATIC,188,120,110,8
-    EDITTEXT        IDC_FB_COVER,298,118,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_FB_COVER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,118,11,13
-    LTEXT           "Frames checked",IDC_STATIC,188,136,110,8
-    EDITTEXT        IDC_FB_SAMPLES,298,134,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_FB_SAMPLES_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,134,11,13
-    GROUPBOX        "About",IDC_STATIC,182,158,167,125
-    LTEXT           "",IDC_FB_NOTE,188,170,155,90
-    PUSHBUTTON      "Reset FrostyBorders settings",IDC_FB_RESET,188,263,155,14
+    GROUPBOX        "Profiles",IDC_STATIC,182,4,167,48
+    COMBOBOX        IDC_FB_PROFILE,188,15,155,160,CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Save as typed",IDC_FB_PROFILE_SAVE,188,33,75,14
+    PUSHBUTTON      "Delete",IDC_FB_PROFILE_DEL,268,33,75,14
+    GROUPBOX        "Border style",IDC_STATIC,182,54,167,64
+    COMBOBOX        IDC_FB_STYLE,188,65,155,100,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Colour (Gradient, Plain)",IDC_STATIC,188,84,100,8
+    PUSHBUTTON      "",IDC_FB_COLOR,290,81,53,14
+    LTEXT           "Divider (px), colour",IDC_STATIC,188,102,62,8
+    EDITTEXT        IDC_FB_DIVIDER,250,99,27,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_DIVIDER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,277,99,11,13
+    PUSHBUTTON      "",IDC_FB_DIVCOLOR,290,98,53,14
+    GROUPBOX        "Crop to shrink the borders",IDC_STATIC,182,120,167,58
+    LTEXT           "Side borders (crops the bottom only):",IDC_STATIC,188,130,155,8
+    COMBOBOX        IDC_FB_SIDECROP,188,139,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Top/bottom borders (crops left and right evenly):",IDC_STATIC,188,154,155,8
+    COMBOBOX        IDC_FB_TBCROP,188,163,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "Black bars detection",IDC_STATIC,182,180,167,72
+    CONTROL         "Find and crop black bars",IDC_FB_BARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,188,191,155,10
+    LTEXT           "Darkness (16 = black)",IDC_STATIC,188,205,110,8
+    EDITTEXT        IDC_FB_DARK,298,203,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_DARK_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,203,11,13
+    LTEXT           "Coverage (%)",IDC_STATIC,188,220,110,8
+    EDITTEXT        IDC_FB_COVER,298,218,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_COVER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,218,11,13
+    LTEXT           "Frames checked",IDC_STATIC,188,235,110,8
+    EDITTEXT        IDC_FB_SAMPLES,298,233,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_SAMPLES_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,233,11,13
+    LTEXT           "",IDC_FB_NOTE,182,255,167,16
+    PUSHBUTTON      "Reset FrostyBorders settings",IDC_FB_RESET,182,272,167,14
 END
 
 IDD_PPAGESUBMISC DIALOGEX 0, 0, 355, 289
@@ -1793,6 +1804,17 @@ BEGIN
             MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
             MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
             MENUITEM SEPARATOR
+            POPUP "St&yle"
+            BEGIN
+                MENUITEM "&Frosty",                     ID_FROSTY_STYLE_0
+                MENUITEM "&Clone",                      ID_FROSTY_STYLE_1
+                MENUITEM "Clone &Zoomed",               ID_FROSTY_STYLE_2
+                MENUITEM "&Gradient",                   ID_FROSTY_STYLE_3
+                MENUITEM "&Plain Colour",               ID_FROSTY_STYLE_4
+            END
+            MENUITEM "P&rofiles",                   ID_FROSTY_PROFILES
+            MENUITEM "&Next Profile",                ID_FROSTY_PROFILE_NEXT
+            MENUITEM SEPARATOR
             POPUP "&Side Borders Crop (bottom only)"
             BEGIN
                 MENUITEM "&Disabled",                   ID_FROSTY_SIDE_0
@@ -2050,6 +2072,17 @@ BEGIN
         BEGIN
             MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
             MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+            MENUITEM SEPARATOR
+            POPUP "St&yle"
+            BEGIN
+                MENUITEM "&Frosty",                     ID_FROSTY_STYLE_0
+                MENUITEM "&Clone",                      ID_FROSTY_STYLE_1
+                MENUITEM "Clone &Zoomed",               ID_FROSTY_STYLE_2
+                MENUITEM "&Gradient",                   ID_FROSTY_STYLE_3
+                MENUITEM "&Plain Colour",               ID_FROSTY_STYLE_4
+            END
+            MENUITEM "P&rofiles",                   ID_FROSTY_PROFILES
+            MENUITEM "&Next Profile",                ID_FROSTY_PROFILE_NEXT
             MENUITEM SEPARATOR
             POPUP "&Side Borders Crop (bottom only)"
             BEGIN
@@ -2391,6 +2424,17 @@ BEGIN
             BEGIN
                 MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
                 MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+                MENUITEM SEPARATOR
+                POPUP "St&yle"
+                BEGIN
+                    MENUITEM "&Frosty",                     ID_FROSTY_STYLE_0
+                    MENUITEM "&Clone",                      ID_FROSTY_STYLE_1
+                    MENUITEM "Clone &Zoomed",               ID_FROSTY_STYLE_2
+                    MENUITEM "&Gradient",                   ID_FROSTY_STYLE_3
+                    MENUITEM "&Plain Colour",               ID_FROSTY_STYLE_4
+                END
+                MENUITEM "P&rofiles",                   ID_FROSTY_PROFILES
+                MENUITEM "&Next Profile",                ID_FROSTY_PROFILE_NEXT
                 MENUITEM SEPARATOR
                 POPUP "&Side Borders Crop (bottom only)"
                 BEGIN
@@ -4533,6 +4577,7 @@ BEGIN
     IDS_FROSTY_FEATHER_NEXT         "FrostyBorders: Next Feather Step"
     IDS_FROSTY_BLUR_NEXT            "FrostyBorders: Next Blur Step"
     IDS_FROSTY_OPTIONS              "FrostyBorders: Options"
+    IDS_FROSTY_PROFILE_NEXT         "FrostyBorders: Next Profile"
 END
 
 #endif    // English (United States) resources

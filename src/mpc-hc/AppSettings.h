@@ -952,6 +952,10 @@ public:
     bool            bToggleShaderScreenSpace;
     ShaderList      m_ShadersExtraList;
     ShaderSelection m_Shaders;
+
+    // FrostyBorders profiles: name and settings (CRenderersSettings::CFrostySettings::ToString)
+    std::vector<std::pair<CString, CString>> m_FrostyProfiles;
+    CString strFrostyProfile;       // the profile last loaded or saved ("" = none)
     // Playlist (contex menu)
     bool            bShufflePlaylistItems;
     bool            bHidePlaylistFullScreen;

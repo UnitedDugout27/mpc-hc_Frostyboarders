@@ -110,8 +110,9 @@ namespace FrostyBorders
         bool InitShaders(IDirect3DDevice9* pDev, CPixelShaderCompiler* pPSC, DWORD psVersion);
         bool InitTargets(IDirect3DDevice9* pDev, int bw, int bh);
         void SetToneConstants(IDirect3DDevice9* pDev, const Settings& s);
+        void SetStyleConstants(IDirect3DDevice9* pDev, const Settings& s);
 
-        enum { PS_EDGES, PS_BLUR, PS_TEMPORAL, PS_BORDER, PS_FEATHER, PS_COUNT };
+        enum { PS_EDGES, PS_BLUR, PS_TEMPORAL, PS_BORDER, PS_FEATHER, PS_CLONE, PS_COUNT };
         CComPtr<IDirect3DPixelShader9> m_pPS[PS_COUNT];
         bool m_bShadersFailed = false;
 

@@ -135,8 +135,27 @@ public:
         int     iBarsCoverage;  // BB_COVERAGE %
         int     iBarsSamples;   // clear frames measured before the result is locked
         int     iCropLeft, iCropTop, iCropRight, iCropBottom;   // manual crops, video pixels
+        int     iStyle;         // FB_STYLE_*: what fills the borders
+        int     iBorderColor;   // RGB 0xRRGGBB: colour for the Gradient and Plain styles
+        int     iDivider;       // BDivider: line between picture and border, pixels at 1080 lines (0 = none)
+        int     iDividerColor;  // RGB 0xRRGGBB
 
         void    SetDefault();
+
+        // "Name=value;..." for profiles. FromString leaves fields it doesn't find unchanged.
+        CString ToString() const;
+        void    FromString(LPCTSTR str);
+        // Copies only how the borders look (style, blur, tone, grain, divider), not crops or detection
+        void    CopyLook(const CFrostySettings& from);
+    };
+
+    enum {
+        FB_STYLE_FROSTY = 0,    // stretched, heavily blurred edges (FrostyBorders default)
+        FB_STYLE_CLONE,         // the picture's own edge, copied out and lightly blurred (Clone=1)
+        FB_STYLE_CLONE_ZOOM,    // the edge copy enlarged 1.618x, softer (Clone=3)
+        FB_STYLE_GRADIENT,      // colour fading to black (FrostyGradient)
+        FB_STYLE_PLAIN,         // plain colour (Plain)
+        FB_STYLE_COUNT
     };
 
     CFrostySettings m_Frosty;

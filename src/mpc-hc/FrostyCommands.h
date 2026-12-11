@@ -21,6 +21,7 @@
 #pragma once
 
 class CMainFrame;
+class CMPCThemeMenu;
 
 // View > FrostyBorders menu and the FrostyBorders hotkeys. Composed into CMainFrame,
 // which routes their commands here from OnCmdMsg.
@@ -44,6 +45,13 @@ public:
     afx_msg void OnFeatherNext();
     afx_msg void OnBlurNext();
     afx_msg void OnOptions();
+    afx_msg void OnStyle(UINT nID);
+    afx_msg void OnUpdateStyle(CCmdUI* pCmdUI);
+    afx_msg void OnProfile(UINT nID);
+    afx_msg void OnProfileNext();
+
+    // Fills View > FrostyBorders > Profiles (templates, then saved profiles)
+    void SetupProfilesSubMenu(CMPCThemeMenu& menu);
 
     DECLARE_MESSAGE_MAP()
 

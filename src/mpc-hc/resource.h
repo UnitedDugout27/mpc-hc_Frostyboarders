@@ -1982,6 +1982,24 @@
 #define IDS_FROSTY_FEATHER_NEXT         58104
 #define IDS_FROSTY_BLUR_NEXT            58105
 #define IDS_FROSTY_OPTIONS              58106
+#define IDC_FB_PROFILE                  22239
+#define IDC_FB_PROFILE_SAVE             22240
+#define IDC_FB_PROFILE_DEL              22241
+#define IDC_FB_STYLE                    22242
+#define IDC_FB_COLOR                    22243
+#define IDC_FB_DIVIDER                  22245
+#define IDC_FB_DIVIDER_SPIN             22246
+#define IDC_FB_DIVCOLOR                 22247
+#define ID_FROSTY_STYLE_0               33521
+#define ID_FROSTY_STYLE_1               33522
+#define ID_FROSTY_STYLE_2               33523
+#define ID_FROSTY_STYLE_3               33524
+#define ID_FROSTY_STYLE_4               33525
+#define ID_FROSTY_PROFILE_NEXT          33526
+#define ID_FROSTY_PROFILES              33527
+#define ID_FROSTY_PROFILE_START         33530
+#define ID_FROSTY_PROFILE_END           33629
+#define IDS_FROSTY_PROFILE_NEXT         58107
 
 // Next default values for new objects
 // 

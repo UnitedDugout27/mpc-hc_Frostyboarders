@@ -52,14 +52,26 @@ protected:
 
     afx_msg void OnControlChanged(UINT nID);
     afx_msg void OnReset();
+    afx_msg void OnDividerChanged() { OnControlChanged(IDC_FB_DIVIDER); }
+    afx_msg void OnStyleChanged() { OnControlChanged(IDC_FB_STYLE); }
+    afx_msg void OnProfileSelected();
+    afx_msg void OnProfileSave();
+    afx_msg void OnProfileDelete();
+    afx_msg void OnBorderColor();
+    afx_msg void OnDividerColor();
 
 private:
     CRenderersSettings::CFrostySettings m_original;    // as the page found them (for Cancel)
     bool m_bLoading = false;
     bool m_bReady = false;      // set once OnInitDialog has loaded the settings
+    int m_borderColor = 0;      // 0xRRGGBB, shown on the colour buttons
+    int m_dividerColor = 0;
 
     void ToControls(const CRenderersSettings::CFrostySettings& s);
     void FromControls(CRenderersSettings::CFrostySettings& s);
     void SetupSpin(UINT spinId, int lo, int hi);
     void UpdateNote();
+    void FillProfiles();
+    void ShowColors();
+    bool PickColor(int& color);
 };

@@ -808,6 +808,7 @@ static constexpr wmcmd_base default_wmcmds[] = {
     { ID_FROSTY_FEATHER_NEXT,               0, 0,                 IDS_FROSTY_FEATHER_NEXT },
     { ID_FROSTY_BLUR_NEXT,                  0, 0,                 IDS_FROSTY_BLUR_NEXT },
     { ID_FROSTY_OPTIONS,                    0, 0,                 IDS_FROSTY_OPTIONS },
+    { ID_FROSTY_PROFILE_NEXT,             'P', FCONTROL | FSHIFT, IDS_FROSTY_PROFILE_NEXT },
 };
 
 void CAppSettings::CreateCommands()
@@ -2628,6 +2629,20 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropTop"), fb.iCropTop);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropRight"), fb.iCropRight);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_CropBottom"), fb.iCropBottom);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Style"), fb.iStyle);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BorderColor"), fb.iBorderColor);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Divider"), fb.iDivider);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_DividerColor"), fb.iDividerColor);
+        pApp->WriteProfileString(IDS_R_SETTINGS, _T("FB_Profile"), strFrostyProfile);
+
+        // FrostyBorders profiles: "N" = name, "VN" = settings
+        pApp->WriteProfileString(_T("FrostyBorders\\Profiles"), nullptr, nullptr);
+        for (size_t i = 0; i < m_FrostyProfiles.size(); i++) {
+            CString iStr;
+            iStr.Format(_T("%u"), (unsigned)i);
+            pApp->WriteProfileString(_T("FrostyBorders\\Profiles"), iStr, m_FrostyProfiles[i].first);
+            pApp->WriteProfileString(_T("FrostyBorders\\Profiles"), _T("V") + iStr, m_FrostyProfiles[i].second);
+        }
 
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("EVRHighColorRes"), ars.bEVRHighColorResolution);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("EVRForceInputHighColorRes"), ars.bEVRForceInputHighColorResolution);
@@ -2715,6 +2730,25 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         fb.iCropTop = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropTop"), fbDefault.iCropTop);
         fb.iCropRight = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropRight"), fbDefault.iCropRight);
         fb.iCropBottom = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_CropBottom"), fbDefault.iCropBottom);
+        fb.iStyle = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Style"), fbDefault.iStyle);
+        if (fb.iStyle < 0 || fb.iStyle >= CRenderersSettings::FB_STYLE_COUNT) {
+            fb.iStyle = CRenderersSettings::FB_STYLE_FROSTY;
+        }
+        fb.iBorderColor = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BorderColor"), fbDefault.iBorderColor);
+        fb.iDivider = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Divider"), fbDefault.iDivider);
+        fb.iDividerColor = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_DividerColor"), fbDefault.iDividerColor);
+        strFrostyProfile = pApp->GetProfileString(IDS_R_SETTINGS, _T("FB_Profile"));
+
+        m_FrostyProfiles.clear();
+        for (unsigned i = 0;; i++) {
+            CString iStr;
+            iStr.Format(_T("%u"), i);
+            CString name = pApp->GetProfileString(_T("FrostyBorders\\Profiles"), iStr);
+            if (name.IsEmpty()) {
+                break;
+            }
+            m_FrostyProfiles.emplace_back(name, pApp->GetProfileString(_T("FrostyBorders\\Profiles"), _T("V") + iStr));
+        }
 
 
         ars.bVMRFlushGPUBeforeVSync = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("VMRFlushGPUBeforeVSync"), DefaultSettings.bVMRFlushGPUBeforeVSync);

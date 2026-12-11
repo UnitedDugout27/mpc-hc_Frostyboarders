@@ -3959,6 +3959,9 @@ void CMainFrame::OnInitMenuPopup(CMenu* pPopupMenu, UINT nIndex, BOOL bSysMenu) 
                 pPopupMenu->EnableMenuItem(ID_SHADERS, MF_BYPOSITION | MF_GRAYED);
             }
             pSubMenu = &m_shadersMenu;
+        } else if (itemID == ID_FROSTY_PROFILES) {
+            m_frostyCmds.SetupProfilesSubMenu(m_frostyProfilesMenu);
+            pSubMenu = &m_frostyProfilesMenu;
         }
 
         if (pSubMenu) {
@@ -12945,6 +12948,7 @@ void CMainFrame::CreateDynamicMenus()
     VERIFY(m_channelsMenu.CreatePopupMenu());
     VERIFY(m_favoritesMenu.CreatePopupMenu());
     VERIFY(m_shadersMenu.CreatePopupMenu());
+    VERIFY(m_frostyProfilesMenu.CreatePopupMenu());
     VERIFY(m_recentFilesMenu.CreatePopupMenu());
 }
 
@@ -12963,6 +12967,7 @@ void CMainFrame::DestroyDynamicMenus()
     VERIFY(m_channelsMenu.DestroyMenu());
     VERIFY(m_favoritesMenu.DestroyMenu());
     VERIFY(m_shadersMenu.DestroyMenu());
+    VERIFY(m_frostyProfilesMenu.DestroyMenu());
     VERIFY(m_recentFilesMenu.DestroyMenu());
     m_nJumpToSubMenusCount = 0;
     m_favorites.recentFilesMenuFromMRUSequence = -1;

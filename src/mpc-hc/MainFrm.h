@@ -286,6 +286,7 @@ private:
     CMPCThemeMenu m_chaptersMenu, m_titlesMenu, m_playlistMenu, m_BDPlaylistMenu, m_channelsMenu;
     CMPCThemeMenu m_favoritesMenu;
     CMPCThemeMenu m_shadersMenu;
+    CMPCThemeMenu m_frostyProfilesMenu;
     CMPCThemeMenu m_recentFilesMenu;
 
     UINT m_nJumpToSubMenusCount;

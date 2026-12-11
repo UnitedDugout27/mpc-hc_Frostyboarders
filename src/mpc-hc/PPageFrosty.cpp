@@ -22,6 +22,7 @@
 #include "mplayerc.h"
 #include "MainFrm.h"
 #include "PPageFrosty.h"
+#include "FrostyProfiles.h"
 
 // One numeric setting: its edit box, spin, range and field
 struct FrostyNumber {
@@ -47,6 +48,15 @@ static const FrostyNumber s_numbers[] = {
     { IDC_FB_CROPT,    IDC_FB_CROPT_SPIN,     0, 400, &CRenderersSettings::CFrostySettings::iCropTop },
     { IDC_FB_CROPR,    IDC_FB_CROPR_SPIN,     0, 400, &CRenderersSettings::CFrostySettings::iCropRight },
     { IDC_FB_CROPB,    IDC_FB_CROPB_SPIN,     0, 400, &CRenderersSettings::CFrostySettings::iCropBottom },
+    { IDC_FB_DIVIDER,  IDC_FB_DIVIDER_SPIN,   0,  40, &CRenderersSettings::CFrostySettings::iDivider },
+};
+
+static const LPCTSTR s_styleNames[CRenderersSettings::FB_STYLE_COUNT] = {
+    _T("Frosty (blurred, stretched edges)"),
+    _T("Clone (the picture's own edges)"),
+    _T("Clone, zoomed"),
+    _T("Colour gradient"),
+    _T("Plain colour"),
 };
 
 const int CPPageFrosty::CropPresets[7] = { 0, 100, 75, 50, 45, 30, 25 };
@@ -92,6 +102,13 @@ BEGIN_MESSAGE_MAP(CPPageFrosty, CMPCThemePPageBase)
     ON_CONTROL_RANGE(EN_CHANGE, IDC_FB_ENABLED, IDC_FB_CROPB_SPIN, OnControlChanged)
     ON_CONTROL_RANGE(BN_CLICKED, IDC_FB_ENABLED, IDC_FB_BARS, OnControlChanged)
     ON_CONTROL_RANGE(CBN_SELCHANGE, IDC_FB_SIDECROP, IDC_FB_TBCROP, OnControlChanged)
+    ON_CONTROL(EN_CHANGE, IDC_FB_DIVIDER, OnDividerChanged)
+    ON_CBN_SELCHANGE(IDC_FB_STYLE, OnStyleChanged)
+    ON_CBN_SELCHANGE(IDC_FB_PROFILE, OnProfileSelected)
+    ON_BN_CLICKED(IDC_FB_PROFILE_SAVE, OnProfileSave)
+    ON_BN_CLICKED(IDC_FB_PROFILE_DEL, OnProfileDelete)
+    ON_BN_CLICKED(IDC_FB_COLOR, OnBorderColor)
+    ON_BN_CLICKED(IDC_FB_DIVCOLOR, OnDividerColor)
     ON_BN_CLICKED(IDC_FB_RESET, OnReset)
 END_MESSAGE_MAP()
 
@@ -119,8 +136,12 @@ BOOL CPPageFrosty::OnInitDialog()
             SendDlgItemMessage(id, CB_ADDSTRING, 0, (LPARAM)(LPCTSTR)CropPresetName(v));
         }
     }
+    for (LPCTSTR name : s_styleNames) {
+        SendDlgItemMessage(IDC_FB_STYLE, CB_ADDSTRING, 0, (LPARAM)name);
+    }
 
     ToControls(m_original);
+    FillProfiles();
     UpdateNote();
     m_bLoading = false;
     m_bReady = true;
@@ -139,6 +160,11 @@ void CPPageFrosty::ToControls(const CRenderersSettings::CFrostySettings& s)
     }
     SendDlgItemMessage(IDC_FB_SIDECROP, CB_SETCURSEL, CropPresetIndex(s.iSideCrop));
     SendDlgItemMessage(IDC_FB_TBCROP, CB_SETCURSEL, CropPresetIndex(s.iTBCrop));
+    SendDlgItemMessage(IDC_FB_STYLE, CB_SETCURSEL,
+                       (s.iStyle >= 0 && s.iStyle < CRenderersSettings::FB_STYLE_COUNT) ? s.iStyle : 0);
+    m_borderColor = s.iBorderColor;
+    m_dividerColor = s.iDividerColor;
+    ShowColors();
     for (const auto& n : s_numbers) {            // keep each spin's position in step with its box
         SendDlgItemMessage(n.spin, UDM_SETPOS32, 0, (LPARAM)(s.*(n.field)));
     }
@@ -165,6 +191,12 @@ void CPPageFrosty::FromControls(CRenderersSettings::CFrostySettings& s)
     if (tb >= 0 && tb < _countof(CropPresets)) {
         s.iTBCrop = CropPresets[tb];
     }
+    int style = (int)SendDlgItemMessage(IDC_FB_STYLE, CB_GETCURSEL);
+    if (style >= 0 && style < CRenderersSettings::FB_STYLE_COUNT) {
+        s.iStyle = style;
+    }
+    s.iBorderColor = m_borderColor;
+    s.iDividerColor = m_dividerColor;
 }
 
 void CPPageFrosty::OnControlChanged(UINT /*nID*/)
@@ -182,6 +214,8 @@ void CPPageFrosty::OnReset()
     CRenderersSettings::CFrostySettings defaults;
     ToControls(defaults);
     AfxGetAppSettings().m_RenderersSettings.m_Frosty = defaults;
+    AfxGetAppSettings().strFrostyProfile.Empty();
+    FillProfiles();
     SetModified();
     ApplyLive();
 }
@@ -209,19 +243,138 @@ void CPPageFrosty::OnCancel()
     __super::OnCancel();
 }
 
+// ---- Profiles ---------------------------------------------------------------------------------
+
+void CPPageFrosty::FillProfiles()
+{
+    const bool wasLoading = m_bLoading;
+    m_bLoading = true;
+    SendDlgItemMessage(IDC_FB_PROFILE, CB_RESETCONTENT);
+    for (int i = 0; i < FrostyProfiles::Count(); i++) {
+        SendDlgItemMessage(IDC_FB_PROFILE, CB_ADDSTRING, 0, (LPARAM)(LPCTSTR)FrostyProfiles::DisplayName(i));
+    }
+    const int active = FrostyProfiles::ActiveIndex();
+    SendDlgItemMessage(IDC_FB_PROFILE, CB_SETCURSEL, active);         // -1 clears the box
+    if (active < 0) {
+        SetDlgItemText(IDC_FB_PROFILE, _T(""));
+    }
+    GetDlgItem(IDC_FB_PROFILE_DEL)->EnableWindow(active >= 0 && !FrostyProfiles::IsTemplate(active));
+    m_bLoading = wasLoading;
+}
+
+void CPPageFrosty::OnProfileSelected()
+{
+    if (!m_bReady || m_bLoading) {
+        return;
+    }
+    const int index = (int)SendDlgItemMessage(IDC_FB_PROFILE, CB_GETCURSEL);
+    if (index < 0 || index >= FrostyProfiles::Count()) {
+        return;
+    }
+    // Pick up anything typed into the page first, so a template keeps the page's crops
+    FromControls(AfxGetAppSettings().m_RenderersSettings.m_Frosty);
+    FrostyProfiles::Apply(index);
+    ToControls(AfxGetAppSettings().m_RenderersSettings.m_Frosty);
+    GetDlgItem(IDC_FB_PROFILE_DEL)->EnableWindow(!FrostyProfiles::IsTemplate(index));
+    SetModified();
+    ApplyLive();
+}
+
+void CPPageFrosty::OnProfileSave()
+{
+    CString name;
+    GetDlgItemText(IDC_FB_PROFILE, name);
+    name.Trim();
+    const int existing = FrostyProfiles::Find(name);
+    if (name.IsEmpty() || FrostyProfiles::IsTemplate(existing)) {
+        AfxMessageBox(_T("Type a name for the profile in the Profiles box first.\n\n")
+                      _T("Templates can't be changed: give your version a new name."), MB_ICONINFORMATION);
+        GetDlgItem(IDC_FB_PROFILE)->SetFocus();
+        return;
+    }
+    if (existing >= 0) {
+        CString q;
+        q.Format(_T("Replace the profile \"%s\" with the current settings?"), (LPCTSTR)FrostyProfiles::Name(existing));
+        if (AfxMessageBox(q, MB_YESNO | MB_ICONQUESTION) != IDYES) {
+            return;
+        }
+    }
+    FromControls(AfxGetAppSettings().m_RenderersSettings.m_Frosty);
+    FrostyProfiles::SaveCurrent(name);
+    FillProfiles();
+    SetModified();
+}
+
+void CPPageFrosty::OnProfileDelete()
+{
+    const int index = (int)SendDlgItemMessage(IDC_FB_PROFILE, CB_GETCURSEL);
+    if (index < 0 || FrostyProfiles::IsTemplate(index)) {
+        return;
+    }
+    CString q;
+    q.Format(_T("Delete the profile \"%s\"?"), (LPCTSTR)FrostyProfiles::Name(index));
+    if (AfxMessageBox(q, MB_YESNO | MB_ICONQUESTION) != IDYES) {
+        return;
+    }
+    FrostyProfiles::Delete(index);
+    FillProfiles();
+    SetModified();
+}
+
+// ---- Colours --------------------------------------------------------------------------------
+
+static COLORREF ToColorRef(int rgb)
+{
+    return RGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
+}
+
+static int FromColorRef(COLORREF c)
+{
+    return (GetRValue(c) << 16) | (GetGValue(c) << 8) | GetBValue(c);
+}
+
+void CPPageFrosty::ShowColors()
+{
+    CString text;
+    text.Format(_T("#%06X"), m_borderColor & 0xFFFFFF);
+    SetDlgItemText(IDC_FB_COLOR, text);
+    text.Format(_T("#%06X"), m_dividerColor & 0xFFFFFF);
+    SetDlgItemText(IDC_FB_DIVCOLOR, text);
+}
+
+bool CPPageFrosty::PickColor(int& color)
+{
+    CColorDialog dlg(ToColorRef(color), CC_FULLOPEN | CC_RGBINIT, this);
+    if (dlg.DoModal() != IDOK) {
+        return false;
+    }
+    color = FromColorRef(dlg.GetColor());
+    ShowColors();
+    OnControlChanged(0);
+    return true;
+}
+
+void CPPageFrosty::OnBorderColor()
+{
+    PickColor(m_borderColor);
+}
+
+void CPPageFrosty::OnDividerColor()
+{
+    PickColor(m_dividerColor);
+}
+
+// ---------------------------------------------------------------------------------------------
+
 void CPPageFrosty::UpdateNote()
 {
     const int renderer = AfxGetAppSettings().iDSVideoRendererType;
     const bool supported = renderer == VIDRNDT_DS_EVR_CUSTOM || renderer == VIDRNDT_DS_VMR9RENDERLESS;
     CString note;
-    note = _T("FrostyBorders fills the borders around the picture with its own edges, blurred. ")
-           _T("Changes show at once on the video behind this window.\n\n");
     if (supported) {
-        note += _T("Video renderer: OK.");
+        note = _T("Changes show at once. Hotkeys: Player > Keys, search \"FrostyBorders\".");
     } else {
-        note += _T("FrostyBorders needs the \"Enhanced Video Renderer (custom presenter)\". ")
-                _T("Choose it in Playback > Output, then reopen the video.");
+        note = _T("Needs \"Enhanced Video Renderer (custom presenter)\" in Playback > Output.");
     }
-    note += _T("\n\nHotkeys: Player > Keys, search for \"FrostyBorders\".");
     SetDlgItemText(IDC_FB_NOTE, note);
 }

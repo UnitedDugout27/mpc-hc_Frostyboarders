@@ -35,6 +35,8 @@ namespace FrostyBorders
     // c4: brightness (-1..1), contrast, saturation, gamma
     // c5: grain strength, unused, blur step x, blur step y (texture coordinates)
     // c6: feather width in window pixels
+    // c7: style (FB_STYLE_*), divider width in window pixels
+    // c8: border colour (rgb), c9: divider colour (rgb)
     static const char* const SHADER_SRC = R"(
 sampler s0 : register(s0);
 sampler s1 : register(s1);
@@ -45,6 +47,9 @@ float4 cMisc    : register(c3);
 float4 cTone    : register(c4);
 float4 cGrain   : register(c5);
 float4 cFeather : register(c6);
+float4 cStyle   : register(c7);
+float4 cColor   : register(c8);
+float4 cDivColor: register(c9);
 
 // Pass 1: the picture where the picture is; in the borders, the picture's edge strip
 // stretched outwards and mirrored, so it meets the picture smoothly.
@@ -66,6 +71,51 @@ float4 main_edges(float2 t : TEXCOORD0) : COLOR
             ab.y = (1.0 - p.y / max(cPic.y, 1.0)) * strip;
         } else if (ab.y > 1.0) {
             ab.y = 1.0 - ((p.y - cPic.y - cPic.w) / max(bottom, 1.0)) * strip;
+        }
+    }
+    float2 uv = lerp(cCrop.xy, cCrop.zw, saturate(ab));
+    return float4(tex2D(s0, uv).rgb, 1.0);
+}
+
+// Pass 1, Clone styles: each border shows the picture's own edge region of the same width
+// (at most half the picture), not mirrored, like FrostyBorders' Clone=1. With cStyle.z > 1
+// (Clone=3) that region is enlarged by cStyle.z around its centre first.
+float cloneCoord(float f, float border, float w, float zoom)
+{
+    // f: 0..1 across the border, w: clone width (picture px), returns 0..w
+    float R = (w >= border) ? zoom : border / max(w, 1.0);
+    float zw = max(border, w * R);
+    return (f * border + (zw - border) * 0.5) * w / zw;
+}
+
+float4 main_clone(float2 t : TEXCOORD0) : COLOR
+{
+    float2 p = t * cScreen.xy;
+    float2 ab = (p - cPic.xy) / cPic.zw;
+    float zoom = cStyle.z;
+    if (cMisc.x > 0.5) {
+        float picW = cPic.z;
+        if (ab.x < 0.0 || ab.x > 1.0) {
+            bool left = ab.x < 0.0;
+            float border = left ? cPic.x : cScreen.x - cPic.x - picW;
+            float w = min(border, 0.5 * picW);
+            float f = left ? p.x / max(border, 1.0) : (p.x - cPic.x - picW) / max(border, 1.0);
+            float col = cloneCoord(f, border, w, zoom);
+            ab.x = left ? col / picW : (picW - w + col) / picW;
+            float R = (w >= border) ? zoom : border / max(w, 1.0);
+            ab.y = 0.5 + (ab.y - 0.5) / R;
+        }
+    } else {
+        float picH = cPic.w;
+        if (ab.y < 0.0 || ab.y > 1.0) {
+            bool top = ab.y < 0.0;
+            float border = top ? cPic.y : cScreen.y - cPic.y - picH;
+            float w = min(border, 0.5 * picH);
+            float f = top ? p.y / max(border, 1.0) : (p.y - cPic.y - picH) / max(border, 1.0);
+            float row = cloneCoord(f, border, w, zoom);
+            ab.y = top ? row / picH : (picH - w + row) / picH;
+            float R = (w >= border) ? zoom : border / max(w, 1.0);
+            ab.x = 0.5 + (ab.x - 0.5) / R;
         }
     }
     float2 uv = lerp(cCrop.xy, cCrop.zw, saturate(ab));
@@ -107,9 +157,29 @@ float hash(float2 p)
     return frac(p.x * p.y);
 }
 
+// Distance (window px) from the picture, across the border; negative inside the picture
+float outside(float2 p)
+{
+    return cMisc.x > 0.5 ? max(cPic.x - p.x, p.x - cPic.x - cPic.z) : max(cPic.y - p.y, p.y - cPic.y - cPic.w);
+}
+
+float3 borderSource(float2 t, float2 p)
+{
+    if (cStyle.x > 3.5) {                               // Plain
+        return cColor.rgb;
+    }
+    if (cStyle.x > 2.5) {                               // Gradient: colour by the picture, black outside
+        float border = cMisc.x > 0.5 ? (p.x < cPic.x ? cPic.x : cScreen.x - cPic.x - cPic.z)
+                                     : (p.y < cPic.y ? cPic.y : cScreen.y - cPic.y - cPic.w);
+        float f = saturate(outside(p) / max(border, 1.0));
+        return cColor.rgb * (1.0 - smoothstep(0.0, 0.8, f));
+    }
+    return tex2D(s0, t).rgb;                            // Frosty and Clone: the prepared border
+}
+
 float3 toned(float2 t, float2 p)
 {
-    float3 b = tex2D(s0, t).rgb;
+    float3 b = borderSource(t, p);
     b = (b - 0.5) * cTone.y + 0.5 + cTone.x;                          // contrast, brightness
     float l = dot(b, float3(0.299, 0.587, 0.114));
     b = lerp(float3(l, l, l), b, cTone.z);                             // saturation
@@ -120,7 +190,12 @@ float3 toned(float2 t, float2 p)
 
 float4 main_border(float2 t : TEXCOORD0) : COLOR
 {
-    return float4(toned(t, t * cScreen.xy), 1.0);
+    float2 p = t * cScreen.xy;
+    float o = outside(p);
+    if (o >= 0.0 && o < cStyle.y) {                     // BDivider: a line between picture and border
+        return float4(cDivColor.rgb, 1.0);
+    }
+    return float4(toned(t, p), 1.0);
 }
 
 // After the picture: fade the border over the picture's edges (alpha-blended).
@@ -135,7 +210,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
 }
 )";
 
-    static const char* const ENTRIES[] = { "main_edges", "main_blur", "main_temporal", "main_border", "main_feather" };
+    static const char* const ENTRIES[] = { "main_edges", "main_blur", "main_temporal", "main_border", "main_feather", "main_clone" };
 
     static double Clamp(double v, double lo, double hi)
     {
@@ -415,6 +490,9 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         src += SHADER_SRC;
         for (int i = 0; i < PS_COUNT; i++) {
             if (FAILED(pPSC->CompileShader(src, ENTRIES[i], ps3 ? "ps_3_0" : "ps_2_0", 0, &m_pPS[i]))) {
+                if (i == PS_CLONE) {    // too big for some ps_2_0 GPUs: Clone falls back to Frosty's edges
+                    continue;
+                }
                 TRACE(_T("FrostyBorders: shader %hs failed to compile\n"), ENTRIES[i]);
                 for (auto& ps : m_pPS) {
                     ps.Release();
@@ -588,8 +666,15 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         if (!InitShaders(pDev, pPSC, psVersion)) {
             return false;
         }
-        const int bw = std::max(8, (int)std::lround(window.cx / 16.0));
-        const int bh = std::max(8, (int)std::lround(window.cy / 16.0));
+        m_scale = std::min(window.cx, window.cy) / 1080.0;      // settings are "pixels at 1080 lines"
+
+        // The border is prepared in a small buffer. Strong blurs use 1/16 of the window; light
+        // ones (Clone) a bigger buffer, so the detail they keep isn't lost: about 3 px of blur
+        // per buffer texel.
+        const double sigmaPx = std::max(0.0, s.iBlur * m_scale);
+        const int div = (int)Clamp(std::lround(sigmaPx / 3.0), 2, 16);
+        const int bw = std::max(8, (int)std::lround((double)window.cx / div));
+        const int bh = std::max(8, (int)std::lround((double)window.cy / div));
         if (!InitTargets(pDev, bw, bh)) {
             return false;
         }
@@ -601,15 +686,23 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         m_window = window;
         m_dst = dstRect;
         m_bPillar = bPillar;
-        m_scale = std::min(window.cx, window.cy) / 1080.0;      // settings are "pixels at 1080 lines"
+
+        // Gradient and Plain borders are drawn straight from their colour: no passes needed
+        if (s.iStyle == CRenderersSettings::FB_STYLE_GRADIENT || s.iStyle == CRenderersSettings::FB_STYLE_PLAIN) {
+            m_lastKey.Empty();
+            m_frameCount++;
+            m_bReady = true;
+            return true;
+        }
 
         // Temporal smoothing: start fresh after any change, otherwise blend by elapsed time
         // (Smoothing % is what is kept per frame at 30 fps)
         CString key;
-        key.Format(_T("%ld,%ld,%ld,%ld|%ldx%ld|%ld,%ld,%ld,%ld|%d,%d,%d,%d,%d,%d,%d,%d"),
+        key.Format(_T("%ld,%ld,%ld,%ld|%ldx%ld|%ld,%ld,%ld,%ld|%d,%d,%d,%d,%d,%d,%d,%d|%d"),
                    dstRect.left, dstRect.top, dstRect.right, dstRect.bottom, window.cx, window.cy,
                    srcRect.left, srcRect.top, srcRect.right, srcRect.bottom,
-                   s.iBlur, s.iStrip, s.iBrightness, s.iContrast, s.iSaturation, s.iGamma, s.iSideCrop, s.iTBCrop);
+                   s.iBlur, s.iStrip, s.iBrightness, s.iContrast, s.iSaturation, s.iGamma, s.iSideCrop, s.iTBCrop,
+                   s.iStyle);
         const LONGLONG now = (LONGLONG)GetTickCount64();
         float keep = 0;
         if (key == m_lastKey && m_lastTicks > 0) {
@@ -632,19 +725,21 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
             { 0, 0, 0, 0 },
         };
         pDev->SetPixelShaderConstantF(0, &c[0][0], 7);
+        SetStyleConstants(pDev, s);
 
-        // 1. edges -> tex 0
+        // 1. edges -> tex 0 (Frosty: stretched and mirrored; Clone: copied)
         if (!SetTarget(pDev, m_pTex[0])) {
             return false;
         }
-        pDev->SetPixelShader(m_pPS[PS_EDGES]);
+        const bool clone = s.iStyle == CRenderersSettings::FB_STYLE_CLONE || s.iStyle == CRenderersSettings::FB_STYLE_CLONE_ZOOM;
+        pDev->SetPixelShader(m_pPS[clone && m_pPS[PS_CLONE] ? PS_CLONE : PS_EDGES]);
         pDev->SetTexture(0, pVideo);
         DrawQuad(pDev, (float)bw, (float)bh, 0, 0, 1, 1, false);
 
         // 2. blur: horizontal and vertical, repeated. Each pass has sigma = 2 taps x 1.5 texels,
         //    and repeated passes add up in quadrature
-        const double sigma = std::max(0.0, s.iBlur * m_scale) / 16.0;
-        const int iters = (int)Clamp(std::ceil(std::pow(sigma / 3.0, 2)), 1, 12);
+        const double sigma = sigmaPx / div;                      // in buffer texels
+        const int iters = sigma > 0 ? (int)Clamp(std::ceil(std::pow(sigma / 3.0, 2)), 1, 12) : 0;
         int src = 0, dst = 1;
         pDev->SetPixelShader(m_pPS[PS_BLUR]);
         for (int i = 0; i < 2 * iters; i++) {
@@ -684,6 +779,25 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
             { (float)(s.iFeather * m_scale), 0, 0, 0 },
         };
         pDev->SetPixelShaderConstantF(0, &c[0][0], 7);
+        SetStyleConstants(pDev, s);
+    }
+
+    void CRenderer::SetStyleConstants(IDirect3DDevice9* pDev, const Settings& s)
+    {
+        auto rgb = [](int c, float out[4]) {
+            out[0] = ((c >> 16) & 0xFF) / 255.0f;
+            out[1] = ((c >> 8) & 0xFF) / 255.0f;
+            out[2] = (c & 0xFF) / 255.0f;
+            out[3] = 1.0f;
+        };
+        float c[3][4];
+        c[0][0] = (float)s.iStyle;
+        c[0][1] = (float)(std::max(0, s.iDivider) * m_scale);
+        c[0][2] = s.iStyle == CRenderersSettings::FB_STYLE_CLONE_ZOOM ? 1.618f : 1.0f;
+        c[0][3] = 0;
+        rgb(s.iBorderColor, c[1]);
+        rgb(s.iDividerColor, c[2]);
+        pDev->SetPixelShaderConstantF(7, &c[0][0], 3);
     }
 
     void CRenderer::DrawBorder(IDirect3DDevice9* pDev, const Settings& s)

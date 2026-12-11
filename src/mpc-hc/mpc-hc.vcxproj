@@ -319,6 +319,7 @@ if not exist "$(OutDir)LAVFilters" if exist "$(SolutionDir)bin\mpc-hc_x86\LAVFil
     <ClCompile Include="FavoritesRecent.cpp" />
     <ClCompile Include="VideoGeometry.cpp" />
     <ClCompile Include="FrostyCommands.cpp" />
+    <ClCompile Include="FrostyProfiles.cpp" />
     <ClCompile Include="PPageFrosty.cpp" />
     <ClCompile Include="ApiBridge.cpp" />
     <ClCompile Include="SubtitleController.cpp" />
@@ -548,6 +549,7 @@ if not exist "$(OutDir)LAVFilters" if exist "$(SolutionDir)bin\mpc-hc_x86\LAVFil
     <ClInclude Include="FavoritesRecent.h" />
     <ClInclude Include="VideoGeometry.h" />
     <ClInclude Include="FrostyCommands.h" />
+    <ClInclude Include="FrostyProfiles.h" />
     <ClInclude Include="PPageFrosty.h" />
     <ClInclude Include="ApiBridge.h" />
     <ClInclude Include="SubtitleController.h" />
