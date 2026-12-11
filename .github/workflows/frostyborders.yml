@@ -46,6 +46,12 @@ jobs:
         shell: cmd
         run: call build.bat Build x64 IconLib Release Silent Nocolors
 
+      - name: Add the Direct3D helpers (as the installer does)
+        shell: cmd
+        run: |
+          copy /y distrib\x64\D3DX9_43.dll bin\mpc-hc_x64\
+          copy /y distrib\x64\D3DCompiler_47.dll bin\mpc-hc_x64\
+
       - name: Check the player was built
         shell: pwsh
         run: |
