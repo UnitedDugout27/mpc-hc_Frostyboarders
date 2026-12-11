@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 300
     env:
       MPCHC_LAV_TOOLCHAIN: MSVC     # ffmpeg with Visual Studio (no MSYS2 needed)
+      MPCHC_WINSDK_VER: 10.0.22621.0
+      VSCMD_START_DIR: ${{ github.workspace }}   # keep the Visual Studio prompt in the source folder
 
     steps:
       - name: Get the source
@@ -32,6 +34,7 @@ jobs:
         run: |
           > build.user.bat echo @ECHO OFF
           >> build.user.bat echo SET "MPCHC_LAV_TOOLCHAIN=MSVC"
+          >> build.user.bat echo SET "MPCHC_WINSDK_VER=10.0.22621.0"
 
       - name: Build the player (with LAV Filters)
         shell: cmd
