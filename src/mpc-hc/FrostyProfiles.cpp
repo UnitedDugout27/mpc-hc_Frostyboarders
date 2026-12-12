@@ -29,27 +29,27 @@ namespace
         LPCTSTR look;       // CFrostySettings::FromString, on top of the defaults
     };
 
-    // Styles: 0 Frosty, 1 Clone, 2 Clone zoomed, 3 Gradient, 4 Plain.
-    // Values follow the FrostyBorders script's own defaults for each option (at 1080 lines).
+    // Styles: 0 Frosty, 1 Clone, 2 Clone zoomed, 3 Gradient, 4 Plain, 5 Frosty2.
+    // Blur=0 and AutoTone=1 use the script's own numbers for each style and border side.
     const Template s_templates[] = {
         { _T("Frosty (default)"),
-          _T("Style=0;Blur=100;Strip=25;Smoothing=50;Feather=0;Saturation=85;Grain=5;Divider=0;") },
+          _T("Style=0;Blur=0;Strip=25;Feather=0;Divider=0;AutoTone=1;") },
         { _T("Frosty, heavy blur (Frosty2)"),
-          _T("Style=0;Blur=250;Strip=25;Smoothing=50;Feather=0;Saturation=85;Grain=5;Divider=0;") },
+          _T("Style=5;Blur=0;Strip=25;Feather=0;Divider=0;AutoTone=1;") },
         { _T("Frosty, feathered (Feather=24)"),
-          _T("Style=0;Blur=100;Strip=25;Smoothing=50;Feather=55;Saturation=85;Grain=5;Divider=0;") },
+          _T("Style=0;Blur=0;Strip=25;Feather=55;Divider=0;AutoTone=1;") },
         { _T("Frosty with divider (BDivider=2)"),
-          _T("Style=0;Blur=100;Strip=25;Smoothing=50;Feather=0;Saturation=85;Grain=5;Divider=5;DividerColor=0;") },
+          _T("Style=0;Blur=0;Strip=25;Feather=0;Divider=5;DividerColor=0;AutoTone=1;") },
         { _T("Clone borders (Clone=1)"),
-          _T("Style=1;Blur=14;Smoothing=0;Feather=0;Saturation=85;Grain=3;Divider=0;") },
+          _T("Style=1;Blur=0;Feather=0;Divider=0;AutoTone=1;") },
         { _T("Clone borders, zoomed (Clone=3)"),
-          _T("Style=2;Blur=43;Smoothing=20;Feather=0;Saturation=85;Grain=3;Divider=0;") },
+          _T("Style=2;Blur=0;Feather=0;Divider=0;AutoTone=1;") },
         { _T("Clone borders with divider (Clone=3, BDivider=2)"),
-          _T("Style=2;Blur=43;Smoothing=20;Feather=0;Saturation=85;Grain=3;Divider=5;DividerColor=0;") },
+          _T("Style=2;Blur=0;Feather=0;Divider=5;DividerColor=0;AutoTone=1;") },
         { _T("Colour gradient (FrostyGradient)"),
-          _T("Style=3;BorderColor=32896;Smoothing=0;Feather=0;Saturation=100;Grain=5;Divider=0;") },
+          _T("Style=3;BorderColor=32896;Feather=0;Divider=0;AutoTone=1;") },
         { _T("Plain black (Plain)"),
-          _T("Style=4;BorderColor=0;Smoothing=0;Feather=0;Saturation=100;Grain=0;Divider=0;") },
+          _T("Style=4;BorderColor=0;Feather=0;Divider=0;AutoTone=1;") },
     };
     const CString s_templatePrefix = _T("Template: ");
 

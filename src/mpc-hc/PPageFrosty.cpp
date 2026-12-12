@@ -32,7 +32,7 @@ struct FrostyNumber {
 };
 
 static const FrostyNumber s_numbers[] = {
-    { IDC_FB_BLUR,     IDC_FB_BLUR_SPIN,     10, 300, &CRenderersSettings::CFrostySettings::iBlur },
+    { IDC_FB_BLUR,     IDC_FB_BLUR_SPIN,      0, 300, &CRenderersSettings::CFrostySettings::iBlur },
     { IDC_FB_STRIP,    IDC_FB_STRIP_SPIN,     5,  50, &CRenderersSettings::CFrostySettings::iStrip },
     { IDC_FB_SMOOTH,   IDC_FB_SMOOTH_SPIN,    0,  90, &CRenderersSettings::CFrostySettings::iSmoothing },
     { IDC_FB_FEATHER,  IDC_FB_FEATHER_SPIN,   0, 540, &CRenderersSettings::CFrostySettings::iFeather },
@@ -57,6 +57,7 @@ static const LPCTSTR s_styleNames[CRenderersSettings::FB_STYLE_COUNT] = {
     _T("Clone, zoomed"),
     _T("Colour gradient"),
     _T("Plain colour"),
+    _T("Frosty2 (4x the blur)"),
 };
 
 const int CPPageFrosty::CropPresets[7] = { 0, 100, 75, 50, 45, 30, 25 };
@@ -104,6 +105,7 @@ BEGIN_MESSAGE_MAP(CPPageFrosty, CMPCThemePPageBase)
     ON_CONTROL_RANGE(CBN_SELCHANGE, IDC_FB_SIDECROP, IDC_FB_TBCROP, OnControlChanged)
     ON_CONTROL(EN_CHANGE, IDC_FB_DIVIDER, OnDividerChanged)
     ON_CBN_SELCHANGE(IDC_FB_STYLE, OnStyleChanged)
+    ON_BN_CLICKED(IDC_FB_AUTOTONE, OnAutoToneChanged)
     ON_CBN_SELCHANGE(IDC_FB_PROFILE, OnProfileSelected)
     ON_BN_CLICKED(IDC_FB_PROFILE_SAVE, OnProfileSave)
     ON_BN_CLICKED(IDC_FB_PROFILE_DEL, OnProfileDelete)
@@ -155,6 +157,8 @@ void CPPageFrosty::ToControls(const CRenderersSettings::CFrostySettings& s)
     CheckDlgButton(IDC_FB_ENABLED, s.bEnabled ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(IDC_FB_GRAINSTATIC, s.bGrainStatic ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(IDC_FB_BARS, s.bBarsDetect ? BST_CHECKED : BST_UNCHECKED);
+    CheckDlgButton(IDC_FB_AUTOTONE, s.bAutoTone ? BST_CHECKED : BST_UNCHECKED);
+    EnableToneControls(!s.bAutoTone);
     for (const auto& n : s_numbers) {
         SetDlgItemInt(n.edit, s.*(n.field), TRUE);
     }
@@ -176,6 +180,8 @@ void CPPageFrosty::FromControls(CRenderersSettings::CFrostySettings& s)
     s.bEnabled = IsDlgButtonChecked(IDC_FB_ENABLED) == BST_CHECKED;
     s.bGrainStatic = IsDlgButtonChecked(IDC_FB_GRAINSTATIC) == BST_CHECKED;
     s.bBarsDetect = IsDlgButtonChecked(IDC_FB_BARS) == BST_CHECKED;
+    s.bAutoTone = IsDlgButtonChecked(IDC_FB_AUTOTONE) == BST_CHECKED;
+    EnableToneControls(!s.bAutoTone);
     for (const auto& n : s_numbers) {
         BOOL ok = FALSE;
         int v = (int)GetDlgItemInt(n.edit, &ok, TRUE);
@@ -241,6 +247,18 @@ void CPPageFrosty::OnCancel()
     AfxGetAppSettings().m_RenderersSettings.m_Frosty = m_original;
     ApplyLive();
     __super::OnCancel();
+}
+
+// With "the script's defaults" on, these come from the style and border side instead
+void CPPageFrosty::EnableToneControls(bool enable)
+{
+    for (UINT id : { (UINT)IDC_FB_BRIGHT, (UINT)IDC_FB_BRIGHT_SPIN, (UINT)IDC_FB_CONTRAST, (UINT)IDC_FB_CONTRAST_SPIN,
+                     (UINT)IDC_FB_SAT, (UINT)IDC_FB_SAT_SPIN, (UINT)IDC_FB_GAMMA, (UINT)IDC_FB_GAMMA_SPIN,
+                     (UINT)IDC_FB_GRAIN, (UINT)IDC_FB_GRAIN_SPIN, (UINT)IDC_FB_SMOOTH, (UINT)IDC_FB_SMOOTH_SPIN }) {
+        if (CWnd* w = GetDlgItem(id)) {
+            w->EnableWindow(enable);
+        }
+    }
 }
 
 // ---- Profiles ---------------------------------------------------------------------------------

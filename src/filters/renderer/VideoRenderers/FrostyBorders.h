@@ -22,14 +22,16 @@
 
 // FrostyBorders, built into the EVR-CP / VMR-9 (renderless) renderers.
 //
-// The borders around the picture (pillarbox or letterbox) are filled with the picture's
-// own edges, stretched outwards and blurred, like the FrostyBorders AviSynth script:
-//   1. edges    - small buffer (1/16 of the window): picture + its edge strips mirrored outwards
-//   2. blur     - gamma-aware Gaussian, repeated until it is as strong as the Blur setting
-//   3. temporal - blended with the previous frame's border (temporal smoothing)
-//   4. border   - drawn over the whole window with the tone settings and grain; the picture
-//                 is then drawn on top by the normal resizer, and an optional feather fades
-//                 the border over the picture's edge.
+// The borders around the picture (pillarbox or letterbox) are filled the way the FrostyBorders
+// AviSynth script fills them, step by step:
+//   1. gather   - the two clips the script blurs, side by side in a small buffer (Frosty: the
+//                 outer quarter of the picture at each edge; Clone: the edge, as wide as the border),
+//                 in Y'CbCr with the luma squared, as FastBlur's gamma mode works
+//   2. box      - FastBlur: 3 x (horizontal + vertical) box blurs with its own sigma-to-radius rule
+//   3. temporal - blended with the previous frame (the script's TemporalSoften)
+//   4. border   - the outer 1/20 of the clips (Frosty) or the clip itself (Clone) stretched across
+//                 the border, with Blend, Levels gamma, Tweak and AddGrainC-like grain; the picture
+//                 is then drawn on top, and an optional feather fades the border over its edge.
 //
 // The layout (what part of the video is shown, and where) follows the same rules as the
 // script: manual crops, black bars detection, then SIDE_CROP (bottom only) and TB_CROP
@@ -77,6 +79,15 @@ namespace FrostyBorders
         int m_thr = 0, m_jump = 0, m_coverage = 50;
     };
 
+    // Tone, grain and smoothing actually used: the settings, or the script's defaults
+    struct Tone {
+        float bright = 0, cont = 1, sat = 1, gamma = 1;   // Tweak (bright on the 0-255 scale), Levels gamma
+        float grainVar = 0;                               // AddGrainC var
+        float keep = 0;                                   // temporal smoothing kept per frame
+        float blend = 0;                                  // Frosty's Blend with the other side
+    };
+    Tone EffectiveTone(const Settings& s, bool pillar);
+
     class CRenderer
     {
     public:
@@ -109,10 +120,9 @@ namespace FrostyBorders
     private:
         bool InitShaders(IDirect3DDevice9* pDev, CPixelShaderCompiler* pPSC, DWORD psVersion);
         bool InitTargets(IDirect3DDevice9* pDev, int bw, int bh);
-        void SetToneConstants(IDirect3DDevice9* pDev, const Settings& s);
-        void SetStyleConstants(IDirect3DDevice9* pDev, const Settings& s);
+        void SetConstants(IDirect3DDevice9* pDev, const Settings& s);
 
-        enum { PS_EDGES, PS_BLUR, PS_TEMPORAL, PS_BORDER, PS_FEATHER, PS_CLONE, PS_COUNT };
+        enum { PS_GATHER, PS_BOX, PS_TEMPORAL, PS_BORDER, PS_FEATHER, PS_COUNT };
         CComPtr<IDirect3DPixelShader9> m_pPS[PS_COUNT];
         bool m_bShadersFailed = false;
 
@@ -126,6 +136,10 @@ namespace FrostyBorders
         bool m_bPillar = true;
         double m_scale = 1.0;
         bool m_bReady = false;
+        bool m_bHD = true;              // BT.709 (else BT.601) for the script's Y'CbCr
+        bool m_bClone = false;
+        float m_cloneW[2] = {};         // clone clip widths, window px
+        Tone m_tone;
 
         // Temporal smoothing
         LONGLONG m_lastTicks = 0;

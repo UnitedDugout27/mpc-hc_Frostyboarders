@@ -39,8 +39,8 @@ BEGIN_MESSAGE_MAP(CFrostyCommands, CCmdTarget)
     ON_COMMAND(ID_FROSTY_FEATHER_NEXT, OnFeatherNext)
     ON_COMMAND(ID_FROSTY_BLUR_NEXT, OnBlurNext)
     ON_COMMAND(ID_FROSTY_OPTIONS, OnOptions)
-    ON_COMMAND_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_4, OnStyle)
-    ON_UPDATE_COMMAND_UI_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_4, OnUpdateStyle)
+    ON_COMMAND_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_5, OnStyle)
+    ON_UPDATE_COMMAND_UI_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_5, OnUpdateStyle)
     ON_COMMAND_RANGE(ID_FROSTY_PROFILE_START, ID_FROSTY_PROFILE_END, OnProfile)
     ON_COMMAND(ID_FROSTY_PROFILE_NEXT, OnProfileNext)
 END_MESSAGE_MAP()
@@ -160,7 +160,8 @@ void CFrostyCommands::OnOptions()
 
 void CFrostyCommands::OnStyle(UINT nID)
 {
-    static const LPCTSTR names[] = { _T("Frosty"), _T("Clone"), _T("Clone, zoomed"), _T("Colour gradient"), _T("Plain colour") };
+    static const LPCTSTR names[] = { _T("Frosty"), _T("Clone"), _T("Clone, zoomed"), _T("Colour gradient"), _T("Plain colour"),
+                                     _T("Frosty2") };
     const int style = (int)(nID - ID_FROSTY_STYLE_0);
     Frosty().iStyle = style;
     Changed(CString(_T("FrostyBorders style: ")) + names[style]);

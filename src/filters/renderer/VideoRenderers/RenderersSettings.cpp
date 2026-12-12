@@ -63,7 +63,7 @@ void CRenderersSettings::CAdvRendererSettings::SetDefault()
 void CRenderersSettings::CFrostySettings::SetDefault()
 {
     bEnabled      = true;
-    iBlur         = 100;
+    iBlur         = 0;
     iStrip        = 25;
     iSmoothing    = 50;
     iFeather      = 0;
@@ -84,6 +84,7 @@ void CRenderersSettings::CFrostySettings::SetDefault()
     iBorderColor  = 0x000000;
     iDivider      = 0;
     iDividerColor = 0x000000;
+    bAutoTone     = true;
 }
 
 namespace
@@ -104,6 +105,7 @@ namespace
     };
     const FrostyBoolField s_frostyBools[] = {
         { _T("Enabled"), &FS::bEnabled }, { _T("GrainStatic"), &FS::bGrainStatic }, { _T("BarsDetect"), &FS::bBarsDetect },
+        { _T("AutoTone"), &FS::bAutoTone },
     };
 }
 
@@ -161,6 +163,7 @@ void CRenderersSettings::CFrostySettings::CopyLook(const CFrostySettings& from)
     iBorderColor = from.iBorderColor;
     iDivider = from.iDivider;
     iDividerColor = from.iDividerColor;
+    bAutoTone = from.bAutoTone;
 }
 
 /////////////////////////////////////////////////////////////////////////////

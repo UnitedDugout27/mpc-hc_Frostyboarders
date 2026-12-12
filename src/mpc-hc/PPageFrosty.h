@@ -54,6 +54,7 @@ protected:
     afx_msg void OnReset();
     afx_msg void OnDividerChanged() { OnControlChanged(IDC_FB_DIVIDER); }
     afx_msg void OnStyleChanged() { OnControlChanged(IDC_FB_STYLE); }
+    afx_msg void OnAutoToneChanged() { OnControlChanged(IDC_FB_AUTOTONE); }
     afx_msg void OnProfileSelected();
     afx_msg void OnProfileSave();
     afx_msg void OnProfileDelete();
@@ -71,6 +72,7 @@ private:
     void FromControls(CRenderersSettings::CFrostySettings& s);
     void SetupSpin(UINT spinId, int lo, int hi);
     void UpdateNote();
+    void EnableToneControls(bool enable);
     void FillProfiles();
     void ShowColors();
     bool PickColor(int& color);

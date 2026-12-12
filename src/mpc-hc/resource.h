@@ -1990,13 +1990,15 @@
 #define IDC_FB_DIVIDER                  22245
 #define IDC_FB_DIVIDER_SPIN             22246
 #define IDC_FB_DIVCOLOR                 22247
+#define IDC_FB_AUTOTONE                 22248
+#define ID_FROSTY_STYLE_5               33526
 #define ID_FROSTY_STYLE_0               33521
 #define ID_FROSTY_STYLE_1               33522
 #define ID_FROSTY_STYLE_2               33523
 #define ID_FROSTY_STYLE_3               33524
 #define ID_FROSTY_STYLE_4               33525
-#define ID_FROSTY_PROFILE_NEXT          33526
-#define ID_FROSTY_PROFILES              33527
+#define ID_FROSTY_PROFILE_NEXT          33527
+#define ID_FROSTY_PROFILES              33528
 #define ID_FROSTY_PROFILE_START         33530
 #define ID_FROSTY_PROFILE_END           33629
 #define IDS_FROSTY_PROFILE_NEXT         58107

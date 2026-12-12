@@ -2633,6 +2633,7 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BorderColor"), fb.iBorderColor);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Divider"), fb.iDivider);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_DividerColor"), fb.iDividerColor);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_AutoTone"), fb.bAutoTone);
         pApp->WriteProfileString(IDS_R_SETTINGS, _T("FB_Profile"), strFrostyProfile);
 
         // FrostyBorders profiles: "N" = name, "VN" = settings
@@ -2737,6 +2738,7 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         fb.iBorderColor = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BorderColor"), fbDefault.iBorderColor);
         fb.iDivider = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Divider"), fbDefault.iDivider);
         fb.iDividerColor = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_DividerColor"), fbDefault.iDividerColor);
+        fb.bAutoTone = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_AutoTone"), fbDefault.bAutoTone);
         strFrostyProfile = pApp->GetProfileString(IDS_R_SETTINGS, _T("FB_Profile"));
 
         m_FrostyProfiles.clear();

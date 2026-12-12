@@ -118,8 +118,8 @@ public:
         CFrostySettings() { SetDefault(); }
 
         bool    bEnabled;       // off = normal MPC-HC behaviour
-        int     iBlur;          // blur radius, pixels at 1080 lines (10..300)
-        int     iStrip;         // % of the picture stretched into each border (5..50)
+        int     iBlur;          // blur (FastBlur sigma) at 1080 lines; 0 = the script's automatic blur
+        int     iStrip;         // Frosty: % of the picture taken from each edge (the script uses 25)
         int     iSmoothing;     // temporal smoothing % (0..90)
         int     iFeather;       // fade over the picture edge, pixels at 1080 lines (0..540)
         int     iBrightness;    // -50..50 (0-255 scale)
@@ -139,6 +139,7 @@ public:
         int     iBorderColor;   // RGB 0xRRGGBB: colour for the Gradient and Plain styles
         int     iDivider;       // BDivider: line between picture and border, pixels at 1080 lines (0 = none)
         int     iDividerColor;  // RGB 0xRRGGBB
+        bool    bAutoTone;      // use the script's defaults for tone, grain and smoothing (per style and border side)
 
         void    SetDefault();
 
@@ -155,6 +156,7 @@ public:
         FB_STYLE_CLONE_ZOOM,    // the edge copy enlarged 1.618x, softer (Clone=3)
         FB_STYLE_GRADIENT,      // colour fading to black (FrostyGradient)
         FB_STYLE_PLAIN,         // plain colour (Plain)
+        FB_STYLE_FROSTY2,       // Frosty with 4x the blur (Frosty2)
         FB_STYLE_COUNT
     };
 
