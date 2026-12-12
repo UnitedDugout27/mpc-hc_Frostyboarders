@@ -85,6 +85,7 @@ void CRenderersSettings::CFrostySettings::SetDefault()
     iDivider      = 0;
     iDividerColor = 0x000000;
     bAutoTone     = true;
+    iDownscale    = 0;
 }
 
 namespace

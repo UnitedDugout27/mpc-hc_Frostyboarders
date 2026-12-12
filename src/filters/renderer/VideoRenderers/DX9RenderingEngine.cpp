@@ -197,6 +197,7 @@ void CDX9RenderingEngine::InitRenderingEngine()
 void CDX9RenderingEngine::CleanupRenderingEngine()
 {
     m_Frosty.Release();
+    m_Downscaler.Release();
     m_pPSC.Free();
 
     for (int i = 0; i < 4; i++) {
@@ -458,14 +459,23 @@ HRESULT CDX9RenderingEngine::RenderVideoDrawPath(IDirect3DSurface9* pRenderTarge
     void* pVorpTex = pVideoTexture; // Prevent the pointer being overwritten.
     m_pD3DDev->QueryInterface(IID_D3D9VorpVideoCaptureTexture, (void**)&pVorpTex);
 
-    // FrostyBorders, passes 1-3 (into its own small textures) and black bars detection
     const CRenderersSettings::CFrostySettings& frosty = r.m_Frosty;
+
+    // Downscale (Options > FrostyBorders): a smaller frame for the borders and the resizer
+    CRect rSrc = srcRect;
+    if (frosty.iDownscale > 0) {
+        if (IDirect3DTexture9* pSmall = m_Downscaler.Run(m_pD3DDev, pVideoTexture, rSrc, frosty.iDownscale, m_SurfaceType)) {
+            pVideoTexture = pSmall;
+        }
+    }
+
+    // FrostyBorders, passes 1-3 (into its own small textures) and black bars detection
     bool bFrosty = false;
     if (m_bFrostyActive && m_bD3DX) {
         const bool bLimitedRange = r.m_AdvRendSets.iEVROutputRange == 1;
         m_Frosty.SampleBars(m_pD3DDev, m_pVideoTexture[m_nCurSurface], GetVisibleVideoSize(), frosty, bLimitedRange);
-        bFrosty = m_Frosty.Prepare(m_pD3DDev, m_pPSC, m_Caps.PixelShaderVersion, pVideoTexture, srcRect, destRect,
-                                   m_windowRect.Size(), m_bFrostyPillar, frosty);
+        bFrosty = m_Frosty.Prepare(m_pD3DDev, m_pPSC, m_Caps.PixelShaderVersion, pVideoTexture, rSrc, destRect,
+                                   m_windowRect.Size(), m_bFrostyPillar, frosty, srcRect.Height());
     }
 
     // Resize the frame
@@ -483,17 +493,17 @@ HRESULT CDX9RenderingEngine::RenderVideoDrawPath(IDirect3DSurface9* pRenderTarge
         m_Frosty.DrawBorder(m_pD3DDev, frosty);
     }
 
-    if (srcRect.Size() != destRect.Size()) {
+    if (rSrc.Size() != destRect.Size()) {
         if (iDX9Resizer == 0 || iDX9Resizer == 1 || !bResizerShaders) {
             D3DTEXTUREFILTERTYPE Filter = iDX9Resizer == 0 ? D3DTEXF_POINT : D3DTEXF_LINEAR;
-            hr = TextureResize(pVideoTexture, dst, Filter, srcRect);
+            hr = TextureResize(pVideoTexture, dst, Filter, rSrc);
         } else if (iDX9Resizer == 2) {
-            hr = TextureResizeBilinear(pVideoTexture, dst, srcRect);
+            hr = TextureResizeBilinear(pVideoTexture, dst, rSrc);
         } else if (iDX9Resizer >= 3) {
-            hr = TextureResizeBicubic1pass(pVideoTexture, dst, srcRect);
+            hr = TextureResizeBicubic1pass(pVideoTexture, dst, rSrc);
         }
     } else {
-        hr = TextureResize(pVideoTexture, dst, D3DTEXF_POINT, srcRect);
+        hr = TextureResize(pVideoTexture, dst, D3DTEXF_POINT, rSrc);
     }
 
     // FrostyBorders: fade the border over the picture's edges

@@ -1991,6 +1991,7 @@
 #define IDC_FB_DIVIDER_SPIN             22246
 #define IDC_FB_DIVCOLOR                 22247
 #define IDC_FB_AUTOTONE                 22248
+#define IDC_FB_DOWNSCALE                22249
 #define ID_FROSTY_STYLE_5               33526
 #define ID_FROSTY_STYLE_0               33521
 #define ID_FROSTY_STYLE_1               33522
@@ -2001,7 +2002,14 @@
 #define ID_FROSTY_PROFILES              33528
 #define ID_FROSTY_PROFILE_START         33530
 #define ID_FROSTY_PROFILE_END           33629
+#define ID_FROSTY_DOWNSCALE_0           33640
+#define ID_FROSTY_DOWNSCALE_1           33641
+#define ID_FROSTY_DOWNSCALE_2           33642
+#define ID_FROSTY_DOWNSCALE_3           33643
+#define ID_FROSTY_DOWNSCALE_4           33644
+#define ID_FROSTY_DOWNSCALE_NEXT        33645
 #define IDS_FROSTY_PROFILE_NEXT         58107
+#define IDS_FROSTY_DOWNSCALE_NEXT       58108
 
 // Next default values for new objects
 // 

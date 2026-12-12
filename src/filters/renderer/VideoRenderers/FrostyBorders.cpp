@@ -483,6 +483,80 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         return pTex && SUCCEEDED(pTex->GetSurfaceLevel(0, &pSurface)) && SUCCEEDED(pDev->SetRenderTarget(0, pSurface));
     }
 
+    // ---- CDownscaler ----------------------------------------------------------------------------
+
+    void CDownscaler::Release()
+    {
+        for (int i = 0; i < 3; i++) {
+            m_pTex[i].Release();
+            m_size[i] = CSize();
+        }
+        m_bFailed = false;
+    }
+
+    IDirect3DTexture9* CDownscaler::Run(IDirect3DDevice9* pDev, IDirect3DTexture9* pVideo, CRect& src, int lines, D3DFORMAT fmt)
+    {
+        if (!pDev || !pVideo || lines <= 0 || src.IsRectEmpty() || m_bFailed) {
+            return nullptr;
+        }
+        const int shortSide = std::min(src.Width(), src.Height());
+        if (shortSide <= lines) {
+            return nullptr;
+        }
+        D3DSURFACE_DESC desc;
+        if (FAILED(pVideo->GetLevelDesc(0, &desc)) || desc.Width == 0 || desc.Height == 0) {
+            return nullptr;
+        }
+        const double f = (double)lines / shortSide;
+        const CSize goal(std::max(1, (int)std::lround(src.Width() * f)), std::max(1, (int)std::lround(src.Height() * f)));
+
+        CComPtr<IDirect3DSurface9> pOldRT;
+        pDev->GetRenderTarget(0, &pOldRT);
+        IDirect3DTexture9* pSrc = pVideo;
+        float u0 = (float)src.left / desc.Width, v0 = (float)src.top / desc.Height;
+        float u1 = (float)src.right / desc.Width, v1 = (float)src.bottom / desc.Height;
+        CSize cur = src.Size();
+        IDirect3DTexture9* pOut = nullptr;
+        for (int i = 0; i < 3; i++) {
+            CSize next = goal;
+            if (i < 2 && std::min(cur.cx, cur.cy) >= 2 * lines) {
+                next = CSize((cur.cx + 1) / 2, (cur.cy + 1) / 2);      // halve: each pixel is a 2x2 average
+            }
+            if (!m_pTex[i] || m_size[i] != next) {
+                m_pTex[i].Release();
+                m_size[i] = CSize();
+                if (FAILED(pDev->CreateTexture(next.cx, next.cy, 1, D3DUSAGE_RENDERTARGET, fmt, D3DPOOL_DEFAULT, &m_pTex[i], nullptr))) {
+                    m_bFailed = true;   // not on this device; play at full size
+                    pOut = nullptr;
+                    break;
+                }
+                m_size[i] = next;
+            }
+            if (!SetTarget(pDev, m_pTex[i])) {
+                pOut = nullptr;
+                break;
+            }
+            pDev->SetPixelShader(nullptr);
+            pDev->SetTexture(0, pSrc);
+            DrawQuad(pDev, (float)next.cx, (float)next.cy, u0, v0, u1, v1, false);
+            pSrc = pOut = m_pTex[i];
+            u0 = v0 = 0.0f;
+            u1 = v1 = 1.0f;
+            cur = next;
+            if (next == goal) {
+                break;
+            }
+        }
+        if (pOldRT) {
+            pDev->SetRenderTarget(0, pOldRT);
+        }
+        if (!pOut) {
+            return nullptr;
+        }
+        src = CRect(CPoint(0, 0), goal);
+        return pOut;
+    }
+
     // ---- CRenderer -------------------------------------------------------------------------------
 
     void CRenderer::Release()
@@ -725,7 +799,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
 
     bool CRenderer::Prepare(IDirect3DDevice9* pDev, CPixelShaderCompiler* pPSC, DWORD psVersion,
                             IDirect3DTexture9* pVideo, const CRect& srcRect, const CRect& dstRect,
-                            const CSize& window, bool bPillar, const Settings& s)
+                            const CSize& window, bool bPillar, const Settings& s, int sourceLines)
     {
         m_bReady = false;
         if (!pDev || !pVideo || window.cx <= 0 || window.cy <= 0 || dstRect.IsRectEmpty()) {
@@ -743,7 +817,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         m_dst = dstRect;
         m_bPillar = bPillar;
         m_scale = std::min(window.cx, window.cy) / 1080.0;
-        m_bHD = srcRect.Height() >= 600;
+        m_bHD = (sourceLines > 0 ? sourceLines : srcRect.Height()) >= 600;   // the video's own size, even when downscaled
         m_tone = EffectiveTone(s, bPillar);
         m_frameCount++;
 

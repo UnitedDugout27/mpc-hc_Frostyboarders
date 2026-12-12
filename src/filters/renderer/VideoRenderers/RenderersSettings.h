@@ -140,6 +140,8 @@ public:
         int     iDivider;       // BDivider: line between picture and border, pixels at 1080 lines (0 = none)
         int     iDividerColor;  // RGB 0xRRGGBB
         bool    bAutoTone;      // use the script's defaults for tone, grain and smoothing (per style and border side)
+        int     iDownscale;     // 0 = off, else the frame is scaled down to this many lines (1080, 720, 540, 480)
+                                // before the borders and the resizer. Not part of profiles.
 
         void    SetDefault();
 

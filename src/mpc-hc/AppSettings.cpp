@@ -809,6 +809,7 @@ static constexpr wmcmd_base default_wmcmds[] = {
     { ID_FROSTY_BLUR_NEXT,                  0, 0,                 IDS_FROSTY_BLUR_NEXT },
     { ID_FROSTY_OPTIONS,                    0, 0,                 IDS_FROSTY_OPTIONS },
     { ID_FROSTY_PROFILE_NEXT,             'P', FCONTROL | FSHIFT, IDS_FROSTY_PROFILE_NEXT },
+    { ID_FROSTY_DOWNSCALE_NEXT,           'D', FCONTROL | FSHIFT, IDS_FROSTY_DOWNSCALE_NEXT },
 };
 
 void CAppSettings::CreateCommands()
@@ -2634,6 +2635,7 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Divider"), fb.iDivider);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_DividerColor"), fb.iDividerColor);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_AutoTone"), fb.bAutoTone);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_Downscale"), fb.iDownscale);
         pApp->WriteProfileString(IDS_R_SETTINGS, _T("FB_Profile"), strFrostyProfile);
 
         // FrostyBorders profiles: "N" = name, "VN" = settings
@@ -2739,6 +2741,10 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         fb.iDivider = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Divider"), fbDefault.iDivider);
         fb.iDividerColor = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_DividerColor"), fbDefault.iDividerColor);
         fb.bAutoTone = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_AutoTone"), fbDefault.bAutoTone);
+        fb.iDownscale = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_Downscale"), fbDefault.iDownscale);
+        if (fb.iDownscale != 1080 && fb.iDownscale != 720 && fb.iDownscale != 540 && fb.iDownscale != 480) {
+            fb.iDownscale = 0;
+        }
         strFrostyProfile = pApp->GetProfileString(IDS_R_SETTINGS, _T("FB_Profile"));
 
         m_FrostyProfiles.clear();

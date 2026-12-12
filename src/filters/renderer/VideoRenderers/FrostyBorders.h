@@ -88,6 +88,24 @@ namespace FrostyBorders
     };
     Tone EffectiveTone(const Settings& s, bool pillar);
 
+    // Downscale (Options > FrostyBorders): scales the frame down before the borders and MPC-HC's
+    // resizer, so both work on fewer pixels. Exact 2x2 averages while the frame is at least twice
+    // the size asked for, then one bilinear step to that size.
+    class CDownscaler
+    {
+    public:
+        ~CDownscaler() { Release(); }
+        void Release();
+        // Returns the smaller frame and sets src to its rectangle, or nullptr (src unchanged) when
+        // the frame is already that small or something failed. lines: the short side wanted.
+        IDirect3DTexture9* Run(IDirect3DDevice9* pDev, IDirect3DTexture9* pVideo, CRect& src, int lines, D3DFORMAT fmt);
+
+    private:
+        CComPtr<IDirect3DTexture9> m_pTex[3];
+        CSize m_size[3];
+        bool m_bFailed = false;
+    };
+
     class CRenderer
     {
     public:
@@ -109,7 +127,7 @@ namespace FrostyBorders
         // srcRect: shown part of pVideo in texture pixels; dstRect: picture in the window.
         bool Prepare(IDirect3DDevice9* pDev, CPixelShaderCompiler* pPSC, DWORD psVersion,
                      IDirect3DTexture9* pVideo, const CRect& srcRect, const CRect& dstRect,
-                     const CSize& window, bool bPillar, const Settings& s);
+                     const CSize& window, bool bPillar, const Settings& s, int sourceLines = 0);
 
         // Pass 4, into the current render target: the border over the whole window.
         void DrawBorder(IDirect3DDevice9* pDev, const Settings& s);

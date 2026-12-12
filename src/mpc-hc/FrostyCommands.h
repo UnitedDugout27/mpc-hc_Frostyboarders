@@ -49,6 +49,13 @@ public:
     afx_msg void OnUpdateStyle(CCmdUI* pCmdUI);
     afx_msg void OnProfile(UINT nID);
     afx_msg void OnProfileNext();
+    afx_msg void OnDownscale(UINT nID);
+    afx_msg void OnUpdateDownscale(CCmdUI* pCmdUI);
+    afx_msg void OnDownscaleNext();
+
+    // Downscale sizes in menu order (0 = off) and their names
+    static const int DownscaleSizes[5];
+    static CString DownscaleName(int lines);
 
     // Fills View > FrostyBorders > Profiles (templates, then saved profiles)
     void SetupProfilesSubMenu(CMPCThemeMenu& menu);

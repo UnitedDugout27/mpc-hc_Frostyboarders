@@ -1016,19 +1016,21 @@ BEGIN
     COMBOBOX        IDC_FB_SIDECROP,188,139,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Top/bottom borders (crops left and right evenly):",IDC_STATIC,188,154,155,8
     COMBOBOX        IDC_FB_TBCROP,188,163,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    GROUPBOX        "Black bars detection",IDC_STATIC,182,180,167,72
+    GROUPBOX        "Black bars detection",IDC_STATIC,182,180,167,66
     CONTROL         "Find and crop black bars",IDC_FB_BARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,188,191,155,10
-    LTEXT           "Darkness (16 = black)",IDC_STATIC,188,205,110,8
-    EDITTEXT        IDC_FB_DARK,298,203,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_FB_DARK_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,203,11,13
-    LTEXT           "Coverage (%)",IDC_STATIC,188,220,110,8
-    EDITTEXT        IDC_FB_COVER,298,218,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_FB_COVER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,218,11,13
-    LTEXT           "Frames checked",IDC_STATIC,188,235,110,8
-    EDITTEXT        IDC_FB_SAMPLES,298,233,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
-    CONTROL         "",IDC_FB_SAMPLES_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,233,11,13
-    LTEXT           "",IDC_FB_NOTE,182,255,167,16
-    PUSHBUTTON      "Reset FrostyBorders settings",IDC_FB_RESET,182,272,167,14
+    LTEXT           "Darkness (16 = black)",IDC_STATIC,188,204,110,8
+    EDITTEXT        IDC_FB_DARK,298,202,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_DARK_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,202,11,13
+    LTEXT           "Coverage (%)",IDC_STATIC,188,218,110,8
+    EDITTEXT        IDC_FB_COVER,298,216,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_COVER_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,216,11,13
+    LTEXT           "Frames checked",IDC_STATIC,188,232,110,8
+    EDITTEXT        IDC_FB_SAMPLES,298,230,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
+    CONTROL         "",IDC_FB_SAMPLES_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,230,11,13
+    LTEXT           "Downscale video (lighter)",IDC_STATIC,182,252,100,8
+    COMBOBOX        IDC_FB_DOWNSCALE,286,249,63,100,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "",IDC_FB_NOTE,182,263,167,9
+    PUSHBUTTON      "Reset FrostyBorders settings",IDC_FB_RESET,182,274,167,13
 END
 
 IDD_PPAGESUBMISC DIALOGEX 0, 0, 355, 289
@@ -1816,6 +1818,14 @@ BEGIN
             END
             MENUITEM "P&rofiles",                   ID_FROSTY_PROFILES
             MENUITEM "&Next Profile",                ID_FROSTY_PROFILE_NEXT
+            POPUP "&Downscale Video"
+            BEGIN
+                MENUITEM "&Off",                                  ID_FROSTY_DOWNSCALE_0
+                MENUITEM "&1080p",                                ID_FROSTY_DOWNSCALE_1
+                MENUITEM "&720p",                                 ID_FROSTY_DOWNSCALE_2
+                MENUITEM "&540p",                                 ID_FROSTY_DOWNSCALE_3
+                MENUITEM "&480p",                                 ID_FROSTY_DOWNSCALE_4
+            END
             MENUITEM SEPARATOR
             POPUP "&Side Borders Crop (bottom only)"
             BEGIN
@@ -2086,6 +2096,14 @@ BEGIN
             END
             MENUITEM "P&rofiles",                   ID_FROSTY_PROFILES
             MENUITEM "&Next Profile",                ID_FROSTY_PROFILE_NEXT
+            POPUP "&Downscale Video"
+            BEGIN
+                MENUITEM "&Off",                                  ID_FROSTY_DOWNSCALE_0
+                MENUITEM "&1080p",                                ID_FROSTY_DOWNSCALE_1
+                MENUITEM "&720p",                                 ID_FROSTY_DOWNSCALE_2
+                MENUITEM "&540p",                                 ID_FROSTY_DOWNSCALE_3
+                MENUITEM "&480p",                                 ID_FROSTY_DOWNSCALE_4
+            END
             MENUITEM SEPARATOR
             POPUP "&Side Borders Crop (bottom only)"
             BEGIN
@@ -2439,6 +2457,14 @@ BEGIN
                 END
                 MENUITEM "P&rofiles",                   ID_FROSTY_PROFILES
                 MENUITEM "&Next Profile",                ID_FROSTY_PROFILE_NEXT
+                POPUP "&Downscale Video"
+                BEGIN
+                    MENUITEM "&Off",                                  ID_FROSTY_DOWNSCALE_0
+                    MENUITEM "&1080p",                                ID_FROSTY_DOWNSCALE_1
+                    MENUITEM "&720p",                                 ID_FROSTY_DOWNSCALE_2
+                    MENUITEM "&540p",                                 ID_FROSTY_DOWNSCALE_3
+                    MENUITEM "&480p",                                 ID_FROSTY_DOWNSCALE_4
+                END
                 MENUITEM SEPARATOR
                 POPUP "&Side Borders Crop (bottom only)"
                 BEGIN
@@ -4582,6 +4608,7 @@ BEGIN
     IDS_FROSTY_BLUR_NEXT            "FrostyBorders: Next Blur Step"
     IDS_FROSTY_OPTIONS              "FrostyBorders: Options"
     IDS_FROSTY_PROFILE_NEXT         "FrostyBorders: Next Profile"
+    IDS_FROSTY_DOWNSCALE_NEXT       "FrostyBorders: Next Downscale Size"
 END
 
 #endif    // English (United States) resources

@@ -90,6 +90,7 @@ namespace DSObjects
         // black bars, SIDE_CROP/TB_CROP) when it is on. Returns true if it changed the rectangles.
         bool FrostyLayout(CRect& srcRect, CRect& destRect);
         FrostyBorders::CRenderer         m_Frosty;
+        FrostyBorders::CDownscaler       m_Downscaler;
         bool                             m_bFrostyActive = false;
         bool                             m_bFrostyPillar = true;
 

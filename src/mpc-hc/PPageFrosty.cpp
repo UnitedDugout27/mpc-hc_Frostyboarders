@@ -23,6 +23,7 @@
 #include "MainFrm.h"
 #include "PPageFrosty.h"
 #include "FrostyProfiles.h"
+#include "FrostyCommands.h"
 
 // One numeric setting: its edit box, spin, range and field
 struct FrostyNumber {
@@ -105,6 +106,7 @@ BEGIN_MESSAGE_MAP(CPPageFrosty, CMPCThemePPageBase)
     ON_CONTROL_RANGE(CBN_SELCHANGE, IDC_FB_SIDECROP, IDC_FB_TBCROP, OnControlChanged)
     ON_CONTROL(EN_CHANGE, IDC_FB_DIVIDER, OnDividerChanged)
     ON_CBN_SELCHANGE(IDC_FB_STYLE, OnStyleChanged)
+    ON_CBN_SELCHANGE(IDC_FB_DOWNSCALE, OnDownscaleChanged)
     ON_BN_CLICKED(IDC_FB_AUTOTONE, OnAutoToneChanged)
     ON_CBN_SELCHANGE(IDC_FB_PROFILE, OnProfileSelected)
     ON_BN_CLICKED(IDC_FB_PROFILE_SAVE, OnProfileSave)
@@ -141,6 +143,9 @@ BOOL CPPageFrosty::OnInitDialog()
     for (LPCTSTR name : s_styleNames) {
         SendDlgItemMessage(IDC_FB_STYLE, CB_ADDSTRING, 0, (LPARAM)name);
     }
+    for (int lines : CFrostyCommands::DownscaleSizes) {
+        SendDlgItemMessage(IDC_FB_DOWNSCALE, CB_ADDSTRING, 0, (LPARAM)(LPCTSTR)CFrostyCommands::DownscaleName(lines));
+    }
 
     ToControls(m_original);
     FillProfiles();
@@ -166,6 +171,13 @@ void CPPageFrosty::ToControls(const CRenderersSettings::CFrostySettings& s)
     SendDlgItemMessage(IDC_FB_TBCROP, CB_SETCURSEL, CropPresetIndex(s.iTBCrop));
     SendDlgItemMessage(IDC_FB_STYLE, CB_SETCURSEL,
                        (s.iStyle >= 0 && s.iStyle < CRenderersSettings::FB_STYLE_COUNT) ? s.iStyle : 0);
+    int ds = 0;
+    for (int i = 0; i < _countof(CFrostyCommands::DownscaleSizes); i++) {
+        if (CFrostyCommands::DownscaleSizes[i] == s.iDownscale) {
+            ds = i;
+        }
+    }
+    SendDlgItemMessage(IDC_FB_DOWNSCALE, CB_SETCURSEL, ds);
     m_borderColor = s.iBorderColor;
     m_dividerColor = s.iDividerColor;
     ShowColors();
@@ -200,6 +212,10 @@ void CPPageFrosty::FromControls(CRenderersSettings::CFrostySettings& s)
     int style = (int)SendDlgItemMessage(IDC_FB_STYLE, CB_GETCURSEL);
     if (style >= 0 && style < CRenderersSettings::FB_STYLE_COUNT) {
         s.iStyle = style;
+    }
+    int ds = (int)SendDlgItemMessage(IDC_FB_DOWNSCALE, CB_GETCURSEL);
+    if (ds >= 0 && ds < _countof(CFrostyCommands::DownscaleSizes)) {
+        s.iDownscale = CFrostyCommands::DownscaleSizes[ds];
     }
     s.iBorderColor = m_borderColor;
     s.iDividerColor = m_dividerColor;
@@ -390,9 +406,9 @@ void CPPageFrosty::UpdateNote()
     const bool supported = renderer == VIDRNDT_DS_EVR_CUSTOM || renderer == VIDRNDT_DS_VMR9RENDERLESS;
     CString note;
     if (supported) {
-        note = _T("Changes show at once. Hotkeys: Player > Keys, search \"FrostyBorders\".");
+        note = _T("Changes show at once. Keys: search \"FrostyBorders\".");
     } else {
-        note = _T("Needs \"Enhanced Video Renderer (custom presenter)\" in Playback > Output.");
+        note = _T("Needs EVR (custom presenter): Playback > Output.");
     }
     SetDlgItemText(IDC_FB_NOTE, note);
 }

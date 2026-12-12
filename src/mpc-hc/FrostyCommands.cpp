@@ -43,7 +43,22 @@ BEGIN_MESSAGE_MAP(CFrostyCommands, CCmdTarget)
     ON_UPDATE_COMMAND_UI_RANGE(ID_FROSTY_STYLE_0, ID_FROSTY_STYLE_5, OnUpdateStyle)
     ON_COMMAND_RANGE(ID_FROSTY_PROFILE_START, ID_FROSTY_PROFILE_END, OnProfile)
     ON_COMMAND(ID_FROSTY_PROFILE_NEXT, OnProfileNext)
+    ON_COMMAND_RANGE(ID_FROSTY_DOWNSCALE_0, ID_FROSTY_DOWNSCALE_4, OnDownscale)
+    ON_UPDATE_COMMAND_UI_RANGE(ID_FROSTY_DOWNSCALE_0, ID_FROSTY_DOWNSCALE_4, OnUpdateDownscale)
+    ON_COMMAND(ID_FROSTY_DOWNSCALE_NEXT, OnDownscaleNext)
 END_MESSAGE_MAP()
+
+const int CFrostyCommands::DownscaleSizes[5] = { 0, 1080, 720, 540, 480 };
+
+CString CFrostyCommands::DownscaleName(int lines)
+{
+    if (lines <= 0) {
+        return _T("Off");
+    }
+    CString s;
+    s.Format(_T("%dp"), lines);
+    return s;
+}
 
 static CRenderersSettings::CFrostySettings& Frosty()
 {
@@ -206,4 +221,31 @@ void CFrostyCommands::OnProfileNext()
     const int active = FrostyProfiles::ActiveIndex();
     const int next = (active >= first) ? first + (active - first + 1) % count : first;
     OnProfile(ID_FROSTY_PROFILE_START + next);
+}
+
+void CFrostyCommands::OnDownscale(UINT nID)
+{
+    const int i = (int)(nID - ID_FROSTY_DOWNSCALE_0);
+    if (i < 0 || i >= _countof(DownscaleSizes)) {
+        return;
+    }
+    Frosty().iDownscale = DownscaleSizes[i];
+    Changed(_T("Downscale video: ") + DownscaleName(DownscaleSizes[i]));
+}
+
+void CFrostyCommands::OnUpdateDownscale(CCmdUI* pCmdUI)
+{
+    const int i = (int)(pCmdUI->m_nID - ID_FROSTY_DOWNSCALE_0);
+    pCmdUI->SetRadio(i >= 0 && i < _countof(DownscaleSizes) && Frosty().iDownscale == DownscaleSizes[i]);
+}
+
+void CFrostyCommands::OnDownscaleNext()
+{
+    int i = 0;
+    for (int k = 0; k < _countof(DownscaleSizes); k++) {
+        if (DownscaleSizes[k] == Frosty().iDownscale) {
+            i = k;
+        }
+    }
+    OnDownscale(ID_FROSTY_DOWNSCALE_0 + (i + 1) % _countof(DownscaleSizes));
 }

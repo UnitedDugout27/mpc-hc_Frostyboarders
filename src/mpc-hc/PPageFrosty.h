@@ -55,6 +55,7 @@ protected:
     afx_msg void OnDividerChanged() { OnControlChanged(IDC_FB_DIVIDER); }
     afx_msg void OnStyleChanged() { OnControlChanged(IDC_FB_STYLE); }
     afx_msg void OnAutoToneChanged() { OnControlChanged(IDC_FB_AUTOTONE); }
+    afx_msg void OnDownscaleChanged() { OnControlChanged(IDC_FB_DOWNSCALE); }
     afx_msg void OnProfileSelected();
     afx_msg void OnProfileSave();
     afx_msg void OnProfileDelete();
