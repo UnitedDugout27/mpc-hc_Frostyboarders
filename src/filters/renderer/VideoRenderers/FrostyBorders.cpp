@@ -446,8 +446,18 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         while (b < h / 2 && m[h - 1 - b] <= thr) {
             b++;
         }
-        const int tv = t == 0 ? 0 : (t + 1 < h && (m[t] + m[t + 1]) / 2 >= thr + jump) ? t : -1;
-        const int bv = b == 0 ? 0 : (b + 1 < h && (m[h - 1 - b] + m[h - 2 - b]) / 2 >= thr + jump) ? b : -1;
+        // A side counts when the picture past the bar is clearly brighter than the bar itself (real
+        // bars are flat black; a fade or dark scene has no such step). Measured against the bar, not
+        // the threshold, so dark-graded scenes next to black bars still count.
+        auto barMean = [&m](int from, int n, int step) {
+            double s = 0;
+            for (int i = 0; i < n; i++) {
+                s += m[from + i * step];
+            }
+            return n > 0 ? s / n : 0.0;
+        };
+        const int tv = t == 0 ? 0 : (t + 1 < h && (m[t] + m[t + 1]) / 2 >= barMean(0, t, 1) + jump) ? t : -1;
+        const int bv = b == 0 ? 0 : (b + 1 < h && (m[h - 1 - b] + m[h - 2 - b]) / 2 >= barMean(h - 1, b, -1) + jump) ? b : -1;
 
         const int y0 = t, y1 = h - b;
         for (int x = 0; x < w; x++) {
@@ -468,8 +478,8 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         while (r < w / 2 && m[w - 1 - r] <= thr) {
             r++;
         }
-        const int lv = l == 0 ? 0 : (l + 1 < w && (m[l] + m[l + 1]) / 2 >= thr + jump) ? l : -1;
-        const int rv = r == 0 ? 0 : (r + 1 < w && (m[w - 1 - r] + m[w - 2 - r]) / 2 >= thr + jump) ? r : -1;
+        const int lv = l == 0 ? 0 : (l + 1 < w && (m[l] + m[l + 1]) / 2 >= barMean(0, l, 1) + jump) ? l : -1;
+        const int rv = r == 0 ? 0 : (r + 1 < w && (m[w - 1 - r] + m[w - 2 - r]) / 2 >= barMean(w - 1, r, -1) + jump) ? r : -1;
         out[0] = lv;
         out[1] = tv;
         out[2] = rv;
