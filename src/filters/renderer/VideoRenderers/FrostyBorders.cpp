@@ -166,7 +166,13 @@ float3 sampleS(float u, float v, bool pillar, bool sideA)
     return tex2D(s0, pillar ? float2(u, v) : float2(v, u)).rgb;
 }
 
-// The border's Y'CbCr at window position p (inside the picture: the border at the nearest edge)
+// Feather in window px, capped like the script (a sixth of the picture)
+float featherPx()
+{
+    return cFeather.x > 0.0 ? min(cFeather.x, (cMisc.x > 0.5 ? cPic.z : cPic.w) / 6.0) : 0.0;
+}
+
+// The border's Y'CbCr at window position p
 float3 borderYcc(float2 p)
 {
     bool pillar = cMisc.x > 0.5;
@@ -183,6 +189,9 @@ float3 borderYcc(float2 p)
     // f: across the border, as the script's clip lies: A (left/top) from the screen edge, B from the picture
     float f = sideA ? saturate(pos / max(bA, 1.0)) : saturate((pos - lo - size) / max(bB, 1.0));
     float style = cStyle.x;
+    // Frosty with Feather: the script stretches the strip over the border plus 3 x Feather of the picture
+    float fx = 3.0 * featherPx();
+    float fF = sideA ? saturate(pos / max(bA + fx, 1.0)) : saturate((pos - lo - size + fx) / max(bB + fx, 1.0));
 
     if (style > 3.5 && style < 4.5) {       // Plain
         return toYcc(cColor.rgb);
@@ -197,19 +206,47 @@ float3 borderYcc(float2 p)
         float R = (w >= border) ? cStyle.z : border / max(w, 1.0);
         float zw = max(border, w * R);
         float c = (f * border + (zw - border) * 0.5) / max(zw, 1.0);
+        float g = max(sideA ? cClone.x : cClone.w, 1.0);   // the clip held (wider than w with Feather)
+        c = sideA ? c * w / g : 1.0 - (1.0 - c) * w / g;
         float3 v = sampleS(sideA ? c * 0.5 : 0.5 + c * 0.5, 0.5 + (other - 0.5) / R, pillar, sideA);
         v.x = sqrt(max(v.x, 0.0));
         return v;
     }
     // Frosty: the outer 1/20 of the blurred clips, stretched across the border, with Blend of the other side flipped
     const float k = 0.05;
-    float uOwn = sideA ? f * k : 1.0 - k + f * k;
-    float uOpp = sideA ? 1.0 - f * k : k - f * k;
+    float uOwn = sideA ? fF * k : 1.0 - k + fF * k;
+    float uOpp = sideA ? 1.0 - fF * k : k - fF * k;
     float3 own = sampleS(uOwn, other, pillar, sideA);
     float3 opp = sampleS(uOpp, other, pillar, !sideA);
     own.x = sqrt(max(own.x, 0.0));
     opp.x = sqrt(max(opp.x, 0.0));
     return lerp(own, opp, cFeather.y);
+}
+
+// Clone with Feather: the picture by its own edge, blurred like the border. The script blurs the
+// clone strip and the picture's first 3 x Feather together, so the picture fades into a blurred
+// copy of itself rather than into the border's content.
+float3 clonePicture(float2 p)
+{
+    bool pillar = cMisc.x > 0.5;
+    float lo = pillar ? cPic.x : cPic.y;
+    float size = pillar ? cPic.z : cPic.w;
+    float pos = pillar ? p.x : p.y;
+    float other = saturate(((pillar ? p.y : p.x) - (pillar ? cPic.y : cPic.x)) / (pillar ? cPic.w : cPic.z));
+    bool sideA = pos < lo + 0.5 * size;
+    float g = max(sideA ? cClone.x : cClone.w, 1.0);
+    float c = sideA ? (pos - lo) / g : 1.0 - (lo + size - pos) / g;
+    float3 v = sampleS(sideA ? c * 0.5 : 0.5 + c * 0.5, other, pillar, sideA);
+    v.x = sqrt(max(v.x, 0.0));
+    return v;
+}
+
+// AddGrainC-like grain, then back to RGB
+float3 grained(float3 ycc, float2 p)
+{
+    float n = hash(floor(p) + cMisc.w) + hash(floor(p) + cMisc.w + 17.13) - 1.0;
+    ycc.x += n * cGrain.x * 2.45;           // n has a standard deviation of ~0.41
+    return toRgb(ycc);
 }
 
 // Levels gamma, Tweak and AddGrainC, in Y'CbCr like the script
@@ -218,9 +255,7 @@ float3 toned(float3 ycc, float2 p)
     float y = Y16 + (219.0 / 255.0) * pow(saturate((ycc.x - Y16) * (255.0 / 219.0)), 1.0 / max(cTone.w, 0.05));
     y = (y - Y16) * cTone.y + Y16 + cTone.x;
     float2 c = (ycc.yz - C128) * cTone.z + C128;
-    float n = hash(floor(p) + cMisc.w) + hash(floor(p) + cMisc.w + 17.13) - 1.0;
-    y += n * cGrain.x * 2.45;               // n has a standard deviation of ~0.41
-    return toRgb(float3(y, c));
+    return grained(float3(y, c), p);
 }
 
 float4 main_border(float2 t : TEXCOORD0) : COLOR
@@ -233,15 +268,18 @@ float4 main_border(float2 t : TEXCOORD0) : COLOR
     return float4(toned(borderYcc(p), p), 1.0);
 }
 
-// After the picture: fade the border over the picture's edges (alpha-blended)
+// After the picture: the script's feather (alpha-blended). Its mask is white over the border and
+// Feather px into the picture, blurred by Feather / 2.25: half-way at Feather px in, gone by about 2x.
 float4 main_feather(float2 t : TEXCOORD0) : COLOR
 {
     float2 p = t * cScreen.xy;
     bool side = cMisc.x > 0.5;
     float d = side ? min(p.x - cPic.x, cPic.x + cPic.z - p.x) : min(p.y - cPic.y, cPic.y + cPic.w - p.y);
-    float f = max(min(cFeather.x, 0.5 * (side ? cPic.z : cPic.w)), 0.001);
-    float a = d < 0.0 ? 0.0 : 1.0 - smoothstep(0.0, f, d);
-    return float4(toned(borderYcc(p), p), a);
+    float F = max(featherPx(), 0.5);
+    float a = d < 0.0 ? 0.0 : Phi((F - d) / max(F / 2.25, 0.5));
+    bool clone = cStyle.x > 0.5 && cStyle.x < 2.5;
+    float3 rgb = clone ? grained(clonePicture(p), p) : toned(borderYcc(p), p);
+    return float4(rgb, a);
 }
 )";
 
@@ -855,7 +893,12 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         } else {
             // The picture's edge, as wide as the border (at most half the picture), FastBlur(size / 75 or / 25)
             const double wA = std::min(borderA, picAcross / 2), wB = std::min(borderB, picAcross / 2);
-            a0 = 0; a1 = wA / picAcross; b0 = 1 - wB / picAcross; b1 = 1;
+            // With Feather the clip also covers how far the feather reaches into the picture (its fade
+            // is gone by about 2 x Feather), so the picture can fade into a blurred copy of itself
+            const double feather = s.iFeather > 0 ? std::min(s.iFeather * m_scale, picAcross / 6.0) : 0.0;
+            const double gA = std::min(picAcross / 2, std::max(wA, 2.5 * feather));
+            const double gB = std::min(picAcross / 2, std::max(wB, 2.5 * feather));
+            a0 = 0; a1 = gA / picAcross; b0 = 1 - gB / picAcross; b1 = 1;
             const double vidSize = picAlong;
             double sigma = s.iBlur > 0 ? userBlur : vidSize / (st == CRenderersSettings::FB_STYLE_CLONE_ZOOM ? 25.0 : 75.0);
             if (st == CRenderersSettings::FB_STYLE_CLONE_ZOOM) {
@@ -865,9 +908,11 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
                 sigma /= R;
             }
             sigAcross = sigAlong = sigma;
-            extentAcross = std::max(std::max(wA, wB), 1.0);
+            extentAcross = std::max(std::max(gA, gB), 1.0);
             m_cloneW[0] = (float)wA;
             m_cloneW[1] = (float)wB;
+            m_cloneG[0] = (float)gA;
+            m_cloneG[1] = (float)gB;
         }
 
         // Buffer size: about 12 texels per sigma (fine enough that the edges behave like FastBlur's),
@@ -891,6 +936,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
                    dstRect.left, dstRect.top, dstRect.right, dstRect.bottom, window.cx, window.cy,
                    srcRect.left, srcRect.top, srcRect.right, srcRect.bottom,
                    s.iBlur, s.iStrip, s.iStyle, s.iDivider, s.bAutoTone ? 1 : 0, bw, bh);
+        key.AppendFormat(_T("|%d"), s.iFeather);
         const LONGLONG now = (LONGLONG)GetTickCount64();
         float keep = 0;
         if (key == m_lastKey && m_lastTicks > 0 && m_tone.keep > 0) {
@@ -987,7 +1033,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         pDev->SetPixelShaderConstantF(3, &c3[0][0], 7);
         float c13[2][4] = {
             { m_bw > 0 ? 1.0f / m_bw : 0, m_bh > 0 ? 1.0f / m_bh : 0, m_bClone ? 1.0f : 0.0f, 0 },
-            { 0, m_cloneW[0], m_cloneW[1], 0 },
+            { m_cloneG[0], m_cloneW[0], m_cloneW[1], m_cloneG[1] },
         };
         pDev->SetPixelShaderConstantF(13, &c13[0][0], 2);
     }

@@ -156,7 +156,7 @@ namespace FrostyBorders
         bool m_bReady = false;
         bool m_bHD = true;              // BT.709 (else BT.601) for the script's Y'CbCr
         bool m_bClone = false;
-        float m_cloneW[2] = {};         // clone clip widths, window px
+        float m_cloneW[2] = {}, m_cloneG[2] = {};         // clone clip widths, window px
         Tone m_tone;
 
         // Temporal smoothing
