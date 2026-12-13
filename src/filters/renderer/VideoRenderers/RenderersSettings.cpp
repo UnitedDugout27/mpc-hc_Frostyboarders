@@ -78,6 +78,7 @@ void CRenderersSettings::CFrostySettings::SetDefault()
     iSideCrop     = 0;
     iTBCrop       = 0;
     bBarsDetect   = true;
+    bBarsScene    = false;
     iBarsDarkness = 40;
     iBarsCoverage = 50;
     iBarsSamples  = 12;
@@ -108,7 +109,7 @@ namespace
     };
     const FrostyBoolField s_frostyBools[] = {
         { _T("Enabled"), &FS::bEnabled }, { _T("GrainStatic"), &FS::bGrainStatic }, { _T("BarsDetect"), &FS::bBarsDetect },
-        { _T("AutoTone"), &FS::bAutoTone },
+        { _T("AutoTone"), &FS::bAutoTone }, { _T("BarsScene"), &FS::bBarsScene },
     };
 }
 

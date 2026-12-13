@@ -1017,7 +1017,8 @@ BEGIN
     LTEXT           "Top/bottom borders (crops left and right evenly):",IDC_STATIC,188,154,155,8
     COMBOBOX        IDC_FB_TBCROP,188,163,155,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     GROUPBOX        "Black bars detection",IDC_STATIC,182,180,167,66
-    CONTROL         "Find and crop black bars",IDC_FB_BARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,188,191,155,10
+    CONTROL         "Find black bars:",IDC_FB_BARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,188,191,72,10
+    COMBOBOX        IDC_FB_BARSMODE,262,189,81,100,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Darkness (16 = black)",IDC_STATIC,188,204,110,8
     EDITTEXT        IDC_FB_DARK,298,202,34,13,ES_CENTER | ES_AUTOHSCROLL | ES_NUMBER
     CONTROL         "",IDC_FB_DARK_SPIN,"msctls_updown32",UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | UDS_ARROWKEYS | UDS_NOTHOUSANDS | UDS_HOTTRACK,332,202,11,13
@@ -1806,6 +1807,7 @@ BEGIN
         BEGIN
             MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
             MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+            MENUITEM "Black Bars: &Scene by Scene",  ID_FROSTY_BARS_SCENE
             MENUITEM SEPARATOR
             POPUP "St&yle"
             BEGIN
@@ -2084,6 +2086,7 @@ BEGIN
         BEGIN
             MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
             MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+            MENUITEM "Black Bars: &Scene by Scene",  ID_FROSTY_BARS_SCENE
             MENUITEM SEPARATOR
             POPUP "St&yle"
             BEGIN
@@ -2445,6 +2448,7 @@ BEGIN
             BEGIN
                 MENUITEM "&FrostyBorders",              ID_FROSTY_TOGGLE
                 MENUITEM "&Black Bars Detection",       ID_FROSTY_BARS
+                MENUITEM "Black Bars: &Scene by Scene",  ID_FROSTY_BARS_SCENE
                 MENUITEM SEPARATOR
                 POPUP "St&yle"
                 BEGIN

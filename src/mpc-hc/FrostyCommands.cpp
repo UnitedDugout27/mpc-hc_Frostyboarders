@@ -30,6 +30,8 @@ BEGIN_MESSAGE_MAP(CFrostyCommands, CCmdTarget)
     ON_UPDATE_COMMAND_UI(ID_FROSTY_TOGGLE, OnUpdateToggle)
     ON_COMMAND(ID_FROSTY_BARS, OnBars)
     ON_UPDATE_COMMAND_UI(ID_FROSTY_BARS, OnUpdateBars)
+    ON_COMMAND(ID_FROSTY_BARS_SCENE, OnBarsScene)
+    ON_UPDATE_COMMAND_UI(ID_FROSTY_BARS_SCENE, OnUpdateBarsScene)
     ON_COMMAND_RANGE(ID_FROSTY_SIDE_0, ID_FROSTY_SIDE_6, OnSideCrop)
     ON_UPDATE_COMMAND_UI_RANGE(ID_FROSTY_SIDE_0, ID_FROSTY_SIDE_6, OnUpdateSideCrop)
     ON_COMMAND_RANGE(ID_FROSTY_TB_0, ID_FROSTY_TB_6, OnTBCrop)
@@ -110,6 +112,20 @@ void CFrostyCommands::OnBars()
 void CFrostyCommands::OnUpdateBars(CCmdUI* pCmdUI)
 {
     pCmdUI->SetCheck(Frosty().bBarsDetect);
+}
+
+// Black bars: scene by scene (on) or one crop for the whole video (off). Turns detection on.
+void CFrostyCommands::OnBarsScene()
+{
+    auto& s = Frosty();
+    s.bBarsScene = !s.bBarsScene;
+    s.bBarsDetect = true;
+    Changed(s.bBarsScene ? _T("Black bars: scene by scene") : _T("Black bars: whole video"));
+}
+
+void CFrostyCommands::OnUpdateBarsScene(CCmdUI* pCmdUI)
+{
+    pCmdUI->SetCheck(Frosty().bBarsDetect && Frosty().bBarsScene);
 }
 
 void CFrostyCommands::OnSideCrop(UINT nID)

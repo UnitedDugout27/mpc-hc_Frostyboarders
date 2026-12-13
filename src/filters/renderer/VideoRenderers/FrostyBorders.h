@@ -79,6 +79,24 @@ namespace FrostyBorders
         int m_thr = 0, m_jump = 0, m_coverage = 50;
     };
 
+    // Scene-by-scene black bars: follows each frame's measurement (CBarDetector::Scan) and moves
+    // the crop only when the picture agrees for a moment. Cropping more needs 4 matching samples
+    // in a row; cropping less (picture where the crop is) needs 2. Unclear sides and black frames
+    // keep the crop as it is.
+    class CBarFollower
+    {
+    public:
+        void Reset();
+        bool Add(const int side[4], int w, int h);      // true if the crop changed
+        const float* Bars() const { return m_cur; }
+
+    private:
+        static const int KEEP = 6;
+        float m_cur[4] = {};
+        float m_hist[4][KEEP] = {};
+        int m_count[4] = {};                            // samples held per side (up to KEEP)
+    };
+
     // Tone, grain and smoothing actually used: the settings, or the script's defaults
     struct Tone {
         float bright = 0, cont = 1, sat = 1, gamma = 1;   // Tweak (bright on the 0-255 scale), Levels gamma
@@ -166,11 +184,13 @@ namespace FrostyBorders
 
         // Black bars detection
         CBarDetector m_detector;
+        CBarFollower m_follower;
         bool m_bDetectorInit = false;
         bool m_bLocked = false;
         bool m_bHaveBars = false;
         float m_bars[4] = {};
         LONGLONG m_nextSampleTicks = 0;
+        int m_thr = 0, m_jump = 0;
         double m_lastSignature = -1;
         CSize m_sampleSize;
         CComPtr<IDirect3DSurface9> m_pSampleRT, m_pSampleSys;

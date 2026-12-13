@@ -2623,6 +2623,7 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_SideCrop"), fb.iSideCrop);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_TBCrop"), fb.iTBCrop);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsDetect"), fb.bBarsDetect);
+        pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsScene"), fb.bBarsScene);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsDarkness"), fb.iBarsDarkness);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsCoverage"), fb.iBarsCoverage);
         pApp->WriteProfileInt(IDS_R_SETTINGS, _T("FB_BarsSamples"), fb.iBarsSamples);
@@ -2726,6 +2727,7 @@ void CAppSettings::UpdateRenderersData(bool fSave)
         fb.iSideCrop = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_SideCrop"), fbDefault.iSideCrop);
         fb.iTBCrop = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_TBCrop"), fbDefault.iTBCrop);
         fb.bBarsDetect = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsDetect"), fbDefault.bBarsDetect);
+        fb.bBarsScene = !!pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsScene"), fbDefault.bBarsScene);
         fb.iBarsDarkness = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsDarkness"), fbDefault.iBarsDarkness);
         fb.iBarsCoverage = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsCoverage"), fbDefault.iBarsCoverage);
         fb.iBarsSamples = pApp->GetProfileInt(IDS_R_SETTINGS, _T("FB_BarsSamples"), fbDefault.iBarsSamples);

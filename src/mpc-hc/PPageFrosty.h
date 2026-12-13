@@ -56,6 +56,8 @@ protected:
     afx_msg void OnStyleChanged() { OnControlChanged(IDC_FB_STYLE); }
     afx_msg void OnAutoToneChanged() { OnControlChanged(IDC_FB_AUTOTONE); }
     afx_msg void OnDownscaleChanged() { OnControlChanged(IDC_FB_DOWNSCALE); }
+    afx_msg void OnBarsModeChanged() { OnControlChanged(IDC_FB_BARSMODE); }
+    void EnableBarsControls(bool detect, bool scene);
     afx_msg void OnProfileSelected();
     afx_msg void OnProfileSave();
     afx_msg void OnProfileDelete();

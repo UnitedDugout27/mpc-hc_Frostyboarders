@@ -107,6 +107,7 @@ BEGIN_MESSAGE_MAP(CPPageFrosty, CMPCThemePPageBase)
     ON_CONTROL(EN_CHANGE, IDC_FB_DIVIDER, OnDividerChanged)
     ON_CBN_SELCHANGE(IDC_FB_STYLE, OnStyleChanged)
     ON_CBN_SELCHANGE(IDC_FB_DOWNSCALE, OnDownscaleChanged)
+    ON_CBN_SELCHANGE(IDC_FB_BARSMODE, OnBarsModeChanged)
     ON_BN_CLICKED(IDC_FB_AUTOTONE, OnAutoToneChanged)
     ON_CBN_SELCHANGE(IDC_FB_PROFILE, OnProfileSelected)
     ON_BN_CLICKED(IDC_FB_PROFILE_SAVE, OnProfileSave)
@@ -144,6 +145,8 @@ BOOL CPPageFrosty::OnInitDialog()
     for (LPCTSTR name : s_styleNames) {
         SendDlgItemMessage(IDC_FB_STYLE, CB_ADDSTRING, 0, (LPARAM)name);
     }
+    SendDlgItemMessage(IDC_FB_BARSMODE, CB_ADDSTRING, 0, (LPARAM)_T("Whole video"));
+    SendDlgItemMessage(IDC_FB_BARSMODE, CB_ADDSTRING, 0, (LPARAM)_T("Scene by scene"));
     for (int lines : CFrostyCommands::DownscaleSizes) {
         SendDlgItemMessage(IDC_FB_DOWNSCALE, CB_ADDSTRING, 0, (LPARAM)(LPCTSTR)CFrostyCommands::DownscaleName(lines));
     }
@@ -164,6 +167,8 @@ void CPPageFrosty::ToControls(const CRenderersSettings::CFrostySettings& s)
     CheckDlgButton(IDC_FB_ENABLED, s.bEnabled ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(IDC_FB_GRAINSTATIC, s.bGrainStatic ? BST_CHECKED : BST_UNCHECKED);
     CheckDlgButton(IDC_FB_BARS, s.bBarsDetect ? BST_CHECKED : BST_UNCHECKED);
+    SendDlgItemMessage(IDC_FB_BARSMODE, CB_SETCURSEL, s.bBarsScene ? 1 : 0);
+    EnableBarsControls(s.bBarsDetect, s.bBarsScene);
     CheckDlgButton(IDC_FB_AUTOTONE, s.bAutoTone ? BST_CHECKED : BST_UNCHECKED);
     EnableToneControls(!s.bAutoTone);
     for (const auto& n : s_numbers) {
@@ -194,6 +199,8 @@ void CPPageFrosty::FromControls(CRenderersSettings::CFrostySettings& s)
     s.bEnabled = IsDlgButtonChecked(IDC_FB_ENABLED) == BST_CHECKED;
     s.bGrainStatic = IsDlgButtonChecked(IDC_FB_GRAINSTATIC) == BST_CHECKED;
     s.bBarsDetect = IsDlgButtonChecked(IDC_FB_BARS) == BST_CHECKED;
+    s.bBarsScene = SendDlgItemMessage(IDC_FB_BARSMODE, CB_GETCURSEL) == 1;
+    EnableBarsControls(s.bBarsDetect, s.bBarsScene);
     s.bAutoTone = IsDlgButtonChecked(IDC_FB_AUTOTONE) == BST_CHECKED;
     EnableToneControls(!s.bAutoTone);
     for (const auto& n : s_numbers) {
@@ -265,6 +272,25 @@ void CPPageFrosty::OnCancel()
     AfxGetAppSettings().m_RenderersSettings.m_Frosty = m_original;
     ApplyLive();
     __super::OnCancel();
+}
+
+// Frames checked and coverage are for the whole-video mode only
+void CPPageFrosty::EnableBarsControls(bool detect, bool scene)
+{
+    if (CWnd* w = GetDlgItem(IDC_FB_BARSMODE)) {
+        w->EnableWindow(detect);
+    }
+    if (CWnd* w = GetDlgItem(IDC_FB_DARK)) {
+        w->EnableWindow(detect);
+    }
+    if (CWnd* w = GetDlgItem(IDC_FB_DARK_SPIN)) {
+        w->EnableWindow(detect);
+    }
+    for (UINT id : { (UINT)IDC_FB_COVER, (UINT)IDC_FB_COVER_SPIN, (UINT)IDC_FB_SAMPLES, (UINT)IDC_FB_SAMPLES_SPIN }) {
+        if (CWnd* w = GetDlgItem(id)) {
+            w->EnableWindow(detect && !scene);
+        }
+    }
 }
 
 // With "the script's defaults" on, these come from the style and border side instead

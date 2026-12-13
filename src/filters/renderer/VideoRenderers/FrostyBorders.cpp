@@ -420,6 +420,64 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         }
     }
 
+    // ---- CBarFollower ---------------------------------------------------------------------------
+
+    void CBarFollower::Reset()
+    {
+        for (int i = 0; i < 4; i++) {
+            m_cur[i] = 0;
+            m_count[i] = 0;
+        }
+    }
+
+    bool CBarFollower::Add(const int side[4], int w, int h)
+    {
+        const float tol = 0.006f;       // 0.6% of the frame: measuring noise
+        const int growN = 4, shrinkN = 2;
+        bool changed = false;
+        for (int i = 0; i < 4; i++) {
+            if (side[i] < 0) {
+                continue;               // unclear in this frame
+            }
+            const float v = side[i] / (float)((i == 0 || i == 2) ? w : h);
+            for (int k = KEEP - 1; k > 0; k--) {
+                m_hist[i][k] = m_hist[i][k - 1];
+            }
+            m_hist[i][0] = v;           // newest first
+            m_count[i] = std::min(KEEP, m_count[i] + 1);
+
+            // Picture showing where the crop is: crop less, soon
+            if (m_count[i] >= shrinkN) {
+                bool all = true;
+                float lo = 1;
+                for (int k = 0; k < shrinkN; k++) {
+                    all = all && m_hist[i][k] < m_cur[i] - tol;
+                    lo = std::min(lo, m_hist[i][k]);
+                }
+                if (all) {
+                    m_cur[i] = lo;
+                    changed = true;
+                    continue;
+                }
+            }
+            // Bigger bars that stay: crop more
+            if (m_count[i] >= growN) {
+                bool all = true;
+                float lo = 1, hi = 0;
+                for (int k = 0; k < growN; k++) {
+                    all = all && m_hist[i][k] > m_cur[i] + tol;
+                    lo = std::min(lo, m_hist[i][k]);
+                    hi = std::max(hi, m_hist[i][k]);
+                }
+                if (all && hi - lo <= 2 * tol) {
+                    m_cur[i] = lo;
+                    changed = true;
+                }
+            }
+        }
+        return changed;
+    }
+
     // One frame: {left, top, right, bottom} in pixels, -1 for an unclear side. False if black all over.
     bool CBarDetector::Scan(const std::vector<int>& y, int w, int h, int thr, int jump, int out[4])
     {
@@ -706,8 +764,8 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
 
         // A change in what is measured, or how, starts the measurement again
         CString key;
-        key.Format(_T("%d/%d/%d/%ldx%ld/%d"), s.iBarsDarkness, s.iBarsCoverage, s.iBarsSamples,
-                   visible.cx, visible.cy, bLimitedRange ? 1 : 0);
+        key.Format(_T("%d/%d/%d/%ldx%ld/%d/%d"), s.iBarsDarkness, s.iBarsCoverage, s.iBarsSamples,
+                   visible.cx, visible.cy, bLimitedRange ? 1 : 0, s.bBarsScene ? 1 : 0);
         bool changed = false;
         if (!m_bDetectorInit || key != m_detectKey) {
             int thr, jump;
@@ -719,6 +777,9 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
                 jump = (int)std::lround(16 * 255.0 / 219.0);
             }
             m_detector.Reset(thr, jump, s.iBarsCoverage);
+            m_follower.Reset();
+            m_thr = thr;
+            m_jump = jump;
             changed = m_bHaveBars;
             m_detectKey = key;
             m_bDetectorInit = true;
@@ -734,8 +795,9 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         if (now < m_nextSampleTicks) {
             return changed;
         }
-        // Quick samples until there is a first result, then one every 1.5 s
-        m_nextSampleTicks = now + (m_detector.ClearFrames() < 3 ? 400 : 1500);
+        // Scene by scene: 5 samples a second for as long as it plays. Whole video: quick samples
+        // until there is a first result, then one every 1.5 s until enough frames are in.
+        m_nextSampleTicks = now + (s.bBarsScene ? 200 : m_detector.ClearFrames() < 3 ? 400 : 1500);
 
         const int sw = 640;
         const int sh = std::max(120, std::min(640, (int)std::lround(640.0 * visible.cy / visible.cx)));
@@ -786,6 +848,20 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
             }
         }
         m_pSampleSys->UnlockRect();
+
+        // Scene by scene: every sample counts (the same frame again just agrees with itself)
+        if (s.bBarsScene) {
+            int side[4];
+            if (!CBarDetector::Scan(luma, sw, sh, m_thr, m_jump, side)) {
+                return changed;             // black all over: keep the crop
+            }
+            if (m_follower.Add(side, sw, sh) || !m_bHaveBars) {
+                memcpy(m_bars, m_follower.Bars(), sizeof(m_bars));
+                m_bHaveBars = true;
+                changed = true;
+            }
+            return changed;
+        }
 
         // The same frame again (paused, or a still) would count twice
         const double signature = (double)sum / ((double)sw * sh);

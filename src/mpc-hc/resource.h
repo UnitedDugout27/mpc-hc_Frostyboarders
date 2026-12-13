@@ -1992,6 +1992,7 @@
 #define IDC_FB_DIVCOLOR                 22247
 #define IDC_FB_AUTOTONE                 22248
 #define IDC_FB_DOWNSCALE                22249
+#define IDC_FB_BARSMODE                 22250
 #define ID_FROSTY_STYLE_5               33526
 #define ID_FROSTY_STYLE_0               33521
 #define ID_FROSTY_STYLE_1               33522
@@ -2008,6 +2009,7 @@
 #define ID_FROSTY_DOWNSCALE_3           33643
 #define ID_FROSTY_DOWNSCALE_4           33644
 #define ID_FROSTY_DOWNSCALE_NEXT        33645
+#define ID_FROSTY_BARS_SCENE            33646
 #define IDS_FROSTY_PROFILE_NEXT         58107
 #define IDS_FROSTY_DOWNSCALE_NEXT       58108
 

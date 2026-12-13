@@ -131,6 +131,8 @@ public:
         int     iSideCrop;      // SIDE_CROP %: 0 = off, 100 = to screen. Crops the bottom only
         int     iTBCrop;        // TB_CROP %: 0 = off, 100 = to screen. Crops left and right evenly
         bool    bBarsDetect;    // black bars detection
+        bool    bBarsScene;     // false: one crop for the whole video (frames checked when it opens);
+                                // true: scene by scene, following the picture while it plays
         int     iBarsDarkness;  // BB_DARKNESS, video level (16 = black)
         int     iBarsCoverage;  // BB_COVERAGE %
         int     iBarsSamples;   // clear frames measured before the result is locked

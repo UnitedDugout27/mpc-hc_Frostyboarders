@@ -49,6 +49,8 @@ public:
     afx_msg void OnUpdateStyle(CCmdUI* pCmdUI);
     afx_msg void OnProfile(UINT nID);
     afx_msg void OnProfileNext();
+    afx_msg void OnBarsScene();
+    afx_msg void OnUpdateBarsScene(CCmdUI* pCmdUI);
     afx_msg void OnDownscale(UINT nID);
     afx_msg void OnUpdateDownscale(CCmdUI* pCmdUI);
     afx_msg void OnDownscaleNext();
