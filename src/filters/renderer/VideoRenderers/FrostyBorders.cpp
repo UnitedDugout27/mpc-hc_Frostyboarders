@@ -139,11 +139,23 @@ float4 main_temporal(float2 t : TEXCOORD0) : COLOR
 
 // ---- Pass 4: the border -------------------------------------------------------------------
 
-float hash(float2 p)
+// Uniform 0..1 from (x, y, seed). Stays random at large window coordinates, where the old
+// 2D hash lost precision and repeated in visible tiles.
+float hash13(float3 p3)
 {
-    p = frac(p * float2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return frac(p.x * p.y);
+    p3 = frac(p3 * 0.1031);
+    p3 += dot(p3, p3.zyx + 31.32);
+    return frac((p3.x + p3.y) * p3.z);
+}
+
+// AddGrainC's grain: one Gaussian sample per pixel (Box-Muller), a fresh field per frame unless
+// static (the seed is a third coordinate, so moving grain doesn't slide)
+float gaussNoise(float2 p)
+{
+    float2 q = floor(p);
+    float u1 = max(hash13(float3(q, cMisc.w)), 1e-6);
+    float u2 = hash13(float3(q.yx, cMisc.w + 101.0));
+    return sqrt(-2.0 * log(u1)) * cos(6.2831853 * u2);
 }
 
 float Phi(float x)       // normal distribution, for the gradient's edge and the feather
@@ -250,8 +262,8 @@ float3 clonePicture(float2 p)
 // AddGrainC-like grain, then back to RGB
 float3 grained(float3 ycc, float2 p)
 {
-    float n = hash(floor(p) + cMisc.w) + hash(floor(p) + cMisc.w + 17.13) - 1.0;
-    ycc.x += n * cGrain.x * 2.45;           // n has a standard deviation of ~0.41
+    // std sqrt(var) in 8-bit levels, rounded to whole levels like AddGrainC's 8-bit noise; luma only
+    ycc.x += round(gaussNoise(p) * cGrain.x * 255.0) / 255.0;
     return toRgb(ycc);
 }
 
