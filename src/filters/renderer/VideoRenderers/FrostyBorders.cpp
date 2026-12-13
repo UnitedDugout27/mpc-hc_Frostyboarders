@@ -146,9 +146,12 @@ float hash(float2 p)
     return frac(p.x * p.y);
 }
 
-float Phi(float x)       // normal distribution, for the gradient's blurred edge
+float Phi(float x)       // normal distribution, for the gradient's edge and the feather
 {
-    return 0.5 * (1.0 + tanh(0.7978845608 * (x + 0.044715 * x * x * x)));
+    // Clamped: it is 0 or 1 beyond +-4 anyway, and far out the cube and tanh's exp() overflow
+    // to infinity, which made the feather's alpha NaN across the picture
+    x = clamp(x, -4.0, 4.0);
+    return saturate(0.5 * (1.0 + tanh(0.7978845608 * (x + 0.044715 * x * x * x))));
 }
 
 // Distance (window px) from the picture, across the border; negative inside the picture
@@ -276,7 +279,10 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
     bool side = cMisc.x > 0.5;
     float d = side ? min(p.x - cPic.x, cPic.x + cPic.z - p.x) : min(p.y - cPic.y, cPic.y + cPic.w - p.y);
     float F = max(featherPx(), 0.5);
-    float a = d < 0.0 ? 0.0 : Phi((F - d) / max(F / 2.25, 0.5));
+    if (d < 0.0 || d > 3.0 * F) {           // outside the picture, or past the fade: leave it alone
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    float a = Phi((F - d) / max(F / 2.25, 0.5));
     bool clone = cStyle.x > 0.5 && cStyle.x < 2.5;
     float3 rgb = clone ? grained(clonePicture(p), p) : toned(borderYcc(p), p);
     return float4(rgb, a);
