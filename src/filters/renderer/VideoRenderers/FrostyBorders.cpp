@@ -446,31 +446,32 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
             m_hist[i][0] = v;           // newest first
             m_count[i] = std::min(KEEP, m_count[i] + 1);
 
-            // Picture showing where the crop is: crop less, soon
+            // Picture showing where the crop is: crop less, soon (to the bigger of the two when
+            // they agree, so no thin black line is left; else to the smaller)
             if (m_count[i] >= shrinkN) {
                 bool all = true;
-                float lo = 1;
+                float lo = 1, hi = 0;
                 for (int k = 0; k < shrinkN; k++) {
                     all = all && m_hist[i][k] < m_cur[i] - tol;
                     lo = std::min(lo, m_hist[i][k]);
+                    hi = std::max(hi, m_hist[i][k]);
                 }
                 if (all) {
-                    m_cur[i] = lo;
+                    m_cur[i] = hi - lo <= 2 * tol ? hi : lo;
                     changed = true;
                     continue;
                 }
             }
-            // Bigger bars that stay: crop more
+            // Bars that stay: crop to the biggest of the matching samples. Bigger by more than the
+            // noise is a new scene; bigger by less just trims the last line of bar.
             if (m_count[i] >= growN) {
-                bool all = true;
                 float lo = 1, hi = 0;
                 for (int k = 0; k < growN; k++) {
-                    all = all && m_hist[i][k] > m_cur[i] + tol;
                     lo = std::min(lo, m_hist[i][k]);
                     hi = std::max(hi, m_hist[i][k]);
                 }
-                if (all && hi - lo <= 2 * tol) {
-                    m_cur[i] = lo;
+                if (hi - lo <= 2 * tol && lo >= m_cur[i] - tol && hi > m_cur[i] + 1e-4f) {
+                    m_cur[i] = hi;
                     changed = true;
                 }
             }
