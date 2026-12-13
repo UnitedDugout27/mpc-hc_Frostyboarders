@@ -205,6 +205,9 @@ float3 borderYcc(float2 p)
         return lerp(float3(Y16, C128, C128), toYcc(cColor.rgb), c);
     }
     if (style > 0.5 && style < 2.5) {       // Clone: the edge clip, zoomed (Clone=3) and fitted to the border
+        // Inside the picture (feather) the border carries on past its inner edge, up to 3 x Feather
+        float ext = 3.0 * featherPx() / max(border, 1.0);
+        f = sideA ? clamp(pos / max(bA, 1.0), 0.0, 1.0 + ext) : clamp((pos - lo - size) / max(bB, 1.0), -ext, 1.0);
         float w = sideA ? cClone.y : cClone.z;
         float R = (w >= border) ? cStyle.z : border / max(w, 1.0);
         float zw = max(border, w * R);
@@ -283,9 +286,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         return float4(0.0, 0.0, 0.0, 0.0);
     }
     float a = Phi((F - d) / max(F / 2.25, 0.5));
-    bool clone = cStyle.x > 0.5 && cStyle.x < 2.5;
-    float3 rgb = clone ? grained(clonePicture(p), p) : toned(borderYcc(p), p);
-    return float4(rgb, a);
+    return float4(toned(borderYcc(p), p), a);
 }
 )";
 
@@ -899,11 +900,11 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         } else {
             // The picture's edge, as wide as the border (at most half the picture), FastBlur(size / 75 or / 25)
             const double wA = std::min(borderA, picAcross / 2), wB = std::min(borderB, picAcross / 2);
-            // With Feather the clip also covers how far the feather reaches into the picture (its fade
-            // is gone by about 2 x Feather), so the picture can fade into a blurred copy of itself
+            // With Feather the clip runs on 3 x Feather past the border's inner edge, so the feather can
+            // carry the border's own picture on into the video (no seam) while it fades out
             const double feather = s.iFeather > 0 ? std::min(s.iFeather * m_scale, picAcross / 6.0) : 0.0;
-            const double gA = std::min(picAcross / 2, std::max(wA, 2.5 * feather));
-            const double gB = std::min(picAcross / 2, std::max(wB, 2.5 * feather));
+            const double gA = std::min(picAcross / 2, wA + 3.0 * feather);
+            const double gB = std::min(picAcross / 2, wB + 3.0 * feather);
             a0 = 0; a1 = gA / picAcross; b0 = 1 - gB / picAcross; b1 = 1;
             const double vidSize = picAlong;
             double sigma = s.iBlur > 0 ? userBlur : vidSize / (st == CRenderersSettings::FB_STYLE_CLONE_ZOOM ? 25.0 : 75.0);
