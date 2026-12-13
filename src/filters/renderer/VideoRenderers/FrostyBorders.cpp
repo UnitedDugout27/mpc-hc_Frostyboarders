@@ -552,8 +552,7 @@ float4 main_feather(float2 t : TEXCOORD0) : COLOR
         if (FAILED(pVideo->GetLevelDesc(0, &desc)) || desc.Width == 0 || desc.Height == 0) {
             return nullptr;
         }
-        const double f = (double)lines / shortSide;
-        const CSize goal(std::max(1, (int)std::lround(src.Width() * f)), std::max(1, (int)std::lround(src.Height() * f)));
+        const CSize goal = FrostyDownscaleSize(src.Size(), lines);
 
         CComPtr<IDirect3DSurface9> pOldRT;
         pDev->GetRenderTarget(0, &pOldRT);

@@ -22,6 +22,8 @@
 #include "stdafx.h"
 #include "RenderersSettings.h"
 #include <VersionHelpers.h>
+#include <algorithm>
+#include <cmath>
 #include <mpc-hc_config.h>
 #include <d3d9.h>
 #include "d3dx9/d3dx9.h"
@@ -202,4 +204,16 @@ HINSTANCE CRenderersData::GetD3X9Dll()
     }
 
     return m_hD3DX9Dll;
+}
+
+CFrostyDownscaleStatus g_FrostyDownscale;
+
+CSize FrostyDownscaleSize(CSize in, int lines)
+{
+    const int shortSide = std::min(in.cx, in.cy);
+    if (lines <= 0 || shortSide <= lines) {
+        return in;
+    }
+    const double f = (double)lines / shortSide;
+    return CSize(std::max(1, (int)std::lround(in.cx * f)), std::max(1, (int)std::lround(in.cy * f)));
 }

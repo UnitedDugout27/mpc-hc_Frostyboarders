@@ -114,6 +114,7 @@ BEGIN_MESSAGE_MAP(CPPageFrosty, CMPCThemePPageBase)
     ON_BN_CLICKED(IDC_FB_COLOR, OnBorderColor)
     ON_BN_CLICKED(IDC_FB_DIVCOLOR, OnDividerColor)
     ON_BN_CLICKED(IDC_FB_RESET, OnReset)
+    ON_WM_TIMER()
 END_MESSAGE_MAP()
 
 void CPPageFrosty::SetupSpin(UINT spinId, int lo, int hi)
@@ -150,6 +151,7 @@ BOOL CPPageFrosty::OnInitDialog()
     ToControls(m_original);
     FillProfiles();
     UpdateNote();
+    SetTimer(1, 500, nullptr);          // keep the Downscale report current while the page is open
     m_bLoading = false;
     m_bReady = true;
     return TRUE;
@@ -406,9 +408,17 @@ void CPPageFrosty::UpdateNote()
     const bool supported = renderer == VIDRNDT_DS_EVR_CUSTOM || renderer == VIDRNDT_DS_VMR9RENDERLESS;
     CString note;
     if (supported) {
-        note = _T("Changes show at once. Keys: search \"FrostyBorders\".");
+        note = _T("Now: ") + CFrostyCommands::DownscaleReport(-1, true);   // the renderer's own report
     } else {
         note = _T("Needs EVR (custom presenter): Playback > Output.");
     }
     SetDlgItemText(IDC_FB_NOTE, note);
+}
+
+void CPPageFrosty::OnTimer(UINT_PTR nIDEvent)
+{
+    if (nIDEvent == 1) {
+        UpdateNote();
+    }
+    __super::OnTimer(nIDEvent);
 }

@@ -56,6 +56,9 @@ public:
     // Downscale sizes in menu order (0 = off) and their names
     static const int DownscaleSizes[5];
     static CString DownscaleName(int lines);
+    // What Downscale does to the video playing: predicted for lines, or (lines < 0) what the
+    // renderer reports for the last frame it drew
+    static CString DownscaleReport(int lines, bool bShort = false);
 
     // Fills View > FrostyBorders > Profiles (templates, then saved profiles)
     void SetupProfilesSubMenu(CMPCThemeMenu& menu);

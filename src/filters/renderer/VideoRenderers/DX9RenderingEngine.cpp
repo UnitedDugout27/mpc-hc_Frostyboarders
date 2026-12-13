@@ -468,6 +468,11 @@ HRESULT CDX9RenderingEngine::RenderVideoDrawPath(IDirect3DSurface9* pRenderTarge
             pVideoTexture = pSmall;
         }
     }
+    g_FrostyDownscale.inW = srcRect.Width();
+    g_FrostyDownscale.inH = srcRect.Height();
+    g_FrostyDownscale.outW = rSrc.Width();
+    g_FrostyDownscale.outH = rSrc.Height();
+    g_FrostyDownscale.lines = frosty.iDownscale;
 
     // FrostyBorders, passes 1-3 (into its own small textures) and black bars detection
     bool bFrosty = false;

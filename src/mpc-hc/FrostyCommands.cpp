@@ -230,7 +230,7 @@ void CFrostyCommands::OnDownscale(UINT nID)
         return;
     }
     Frosty().iDownscale = DownscaleSizes[i];
-    Changed(_T("Downscale video: ") + DownscaleName(DownscaleSizes[i]));
+    Changed(_T("Downscale video: ") + DownscaleName(DownscaleSizes[i]) + _T(" - ") + DownscaleReport(DownscaleSizes[i]));
 }
 
 void CFrostyCommands::OnUpdateDownscale(CCmdUI* pCmdUI)
@@ -248,4 +248,40 @@ void CFrostyCommands::OnDownscaleNext()
         }
     }
     OnDownscale(ID_FROSTY_DOWNSCALE_0 + (i + 1) % _countof(DownscaleSizes));
+}
+
+CString CFrostyCommands::DownscaleReport(int lines, bool bShort)
+{
+    const bool actual = lines < 0;
+    const CSize in(g_FrostyDownscale.inW, g_FrostyDownscale.inH);
+    if (in.cx <= 0 || in.cy <= 0) {
+        return bShort ? _T("no video playing") : _T("no video drawn yet");
+    }
+    if (actual) {
+        lines = g_FrostyDownscale.lines;
+    }
+    const CSize out = actual ? CSize(g_FrostyDownscale.outW, g_FrostyDownscale.outH) : FrostyDownscaleSize(in, lines);
+    CString s;
+    if (bShort) {                       // the Options page's one line
+        if (lines <= 0) {
+            s.Format(_T("off, %dx%d at full size"), in.cx, in.cy);
+        } else if (out == in && FrostyDownscaleSize(in, lines) == in) {
+            s.Format(_T("%dx%d, already small: no change"), in.cx, in.cy);
+        } else if (out == in) {
+            s.Format(_T("%dx%d NOT downscaled (GPU refused)"), in.cx, in.cy);
+        } else {
+            s.Format(_T("%dx%d drawn at %dx%d"), in.cx, in.cy, out.cx, out.cy);
+        }
+        return s;
+    }
+    if (lines <= 0) {
+        s.Format(_T("drawn at full size, %dx%d"), in.cx, in.cy);
+    } else if (out == in && FrostyDownscaleSize(in, lines) == in) {
+        s.Format(_T("this video is %dx%d, already %s or smaller: no change"), in.cx, in.cy, (LPCTSTR)DownscaleName(lines));
+    } else if (out == in) {
+        s.Format(_T("%dx%d NOT downscaled (the graphics card refused it)"), in.cx, in.cy);
+    } else {
+        s.Format(_T("%dx%d drawn at %dx%d"), in.cx, in.cy, out.cx, out.cy);
+    }
+    return s;
 }

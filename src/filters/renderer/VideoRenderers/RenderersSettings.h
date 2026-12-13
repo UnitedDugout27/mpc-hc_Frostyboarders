@@ -208,3 +208,17 @@ extern CRenderersData*      GetRenderersData();
 extern CRenderersSettings&  GetRenderersSettings();
 
 extern bool LoadResource(UINT resid, CStringA& str, LPCTSTR restype);
+
+#include <atltypes.h>
+
+// FrostyBorders Downscale: what the renderer did with the last frame it drew. Written by the
+// renderer, read by the menus and Options to show it.
+struct CFrostyDownscaleStatus {
+    volatile LONG inW = 0, inH = 0;     // the video's rectangle (after cropping), 0 = nothing drawn yet
+    volatile LONG outW = 0, outH = 0;   // the size it was drawn from (the same as in = not downscaled)
+    volatile LONG lines = 0;            // the Downscale setting in use for that frame
+};
+extern CFrostyDownscaleStatus g_FrostyDownscale;
+// The size Downscale makes of a video rectangle: the short side brought down to lines, aspect kept;
+// in itself when it is already that small (or lines is 0).
+extern CSize FrostyDownscaleSize(CSize in, int lines);

@@ -73,6 +73,7 @@ private:
     void FromControls(CRenderersSettings::CFrostySettings& s);
     void SetupSpin(UINT spinId, int lo, int hi);
     void UpdateNote();
+    afx_msg void OnTimer(UINT_PTR nIDEvent);
     void EnableToneControls(bool enable);
     void FillProfiles();
     void ShowColors();
