@@ -10,8 +10,8 @@ android {
         applicationId 'com.frostyborders.player.mpv'
         minSdk 26
         targetSdk 35
-        versionCode 18
-        versionName '1.7-mpv'
+        versionCode 19
+        versionName '1.7.1-mpv'
     }
 
     buildTypes {

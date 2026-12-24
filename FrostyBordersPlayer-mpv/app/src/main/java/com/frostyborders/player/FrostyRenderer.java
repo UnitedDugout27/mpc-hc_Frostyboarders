@@ -80,6 +80,22 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
 
     private volatile int bufW, bufH;
 
+    /** mpv build: told the part of the frame that's shown, so it can keep subtitles inside it. */
+    interface CropListener { void onCrop(float u0, float v0, float u1, float v1); }
+    private volatile CropListener cropListener;
+    private float lastU0 = -1, lastV0 = -1, lastU1 = -1, lastV1 = -1;
+    void setCropListener(CropListener l) { cropListener = l; lastV1 = -1; }
+
+    private void reportCrop(CropMath.Layout L) {
+        CropListener l = cropListener;
+        if (l == null) return;
+        if (Math.abs(L.u0 - lastU0) < 0.002f && Math.abs(L.u1 - lastU1) < 0.002f
+                && Math.abs(L.v0 - lastV0) < 0.002f && Math.abs(L.v1 - lastV1) < 0.002f) return;
+        lastU0 = L.u0; lastV0 = L.v0; lastU1 = L.u1; lastV1 = L.v1;
+        final float u0 = L.u0, v0 = L.v0, u1 = L.u1, v1 = L.v1;
+        view.post(() -> l.onCrop(u0, v0, u1, v1));     // to the main thread
+    }
+
         void setVideoSize(int w, int h, float par) {
         if (w > 0 && h > 0 && (w != bufW || h != bufH)) {
             bufW = w; bufH = h;
@@ -248,6 +264,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         }
         FrostySettings s = settings;
         CropMath.Layout L = computeLayout(sw, sh);
+        reportCrop(L);
         int lines = Math.round(videoH * Math.abs(L.v1 - L.v0));
         FrostyPlan plan = FrostyPlan.make(s, sw, sh, L.x, L.y, L.w, L.h, L.pillar, lines);
 

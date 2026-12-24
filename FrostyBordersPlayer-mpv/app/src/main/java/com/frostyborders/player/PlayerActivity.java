@@ -167,6 +167,8 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         glView.setEGLContextClientVersion(2);
         glView.setPreserveEGLContextOnPause(true);
         renderer = new FrostyRenderer(this, glView, this, settings);
+        // Subtitles stay inside the part of the picture that's shown (crops and black bars)
+        renderer.setCropListener((u0, v0, u1, v1) -> { if (player != null) player.setVisibleArea(u0, v0, u1, v1); });
         glView.setRenderer(renderer);
         glView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
 

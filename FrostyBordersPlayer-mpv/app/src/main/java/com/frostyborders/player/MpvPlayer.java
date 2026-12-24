@@ -110,6 +110,30 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
         mpv.observeProperty("sid", MPVLib.MpvFormat.MPV_FORMAT_NONE);
     }
 
+    // The part of the frame the app shows (fractions; v from the top), for placing subtitles
+    private float visU0 = 0, visV0 = 0, visU1 = 1, visV1 = 1;
+
+    /**
+     * The renderer crops (black bars, manual and side crops): mpv draws the subtitles into the
+     * picture, so they go just above the shown part's bottom edge (sub-pos) and are kept within
+     * its sides (sub-margin-x) instead of being cut off with the bars.
+     */
+    void setVisibleArea(float u0, float v0, float u1, float v1) {
+        visU0 = u0; visV0 = v0; visU1 = u1; visV1 = v1;
+        applySubtitleArea();
+    }
+
+    private void applySubtitleArea() {
+        if (mpv == null) return;
+        // sub-pos: 100 = the frame's bottom edge; the shown part ends at visV1
+        double pos = Math.max(50.0, Math.min(100.0, visV1 * 100.0));
+        mpv.setPropertyDouble("sub-pos", pos);
+        // sub-margin-x is in pixels of a 720-line-high frame (25 is mpv's default)
+        double aspect = videoW > 0 && videoH > 0 ? videoW / (double) videoH : 16.0 / 9.0;
+        double side = Math.max(0, Math.max(visU0, 1 - visU1));
+        mpv.setPropertyString("sub-margin-x", String.valueOf(Math.round(25 + side * 720 * aspect)));
+    }
+
     /** Settings > Downscale (0 = off): the picture mpv draws is at most this tall (else 1080). */
     void setDownscale(int lines) {
         int m = lines > 0 ? lines : 1080;
@@ -338,6 +362,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
             w = Math.max(2, Math.round(w * f)); h = Math.max(2, Math.round(h * f));
         }
         mpv.setPropertyString("android-surface-size", w + "x" + h);
+        applySubtitleArea();
         VideoSize vs = new VideoSize(w, h);
         if (!vs.equals(videoSize)) { videoSize = vs; invalidateState(); }
     }
