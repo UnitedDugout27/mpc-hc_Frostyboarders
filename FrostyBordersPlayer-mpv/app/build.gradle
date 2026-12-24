@@ -30,6 +30,13 @@ android {
     lint {
         abortOnError false
     }
+
+    packaging {
+        resources {
+            // Two libraries ship the same OSGi manifest; the app doesn't need either
+            excludes += 'META-INF/versions/9/OSGI-INF/MANIFEST.MF'
+        }
+    }
 }
 
 dependencies {
