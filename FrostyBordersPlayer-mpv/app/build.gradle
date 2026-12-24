@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.frostyborders.player'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.frostyborders.player.mpv'
+        minSdk 26
+        targetSdk 35
+        versionCode 18
+        versionName '1.7-mpv'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key so "Build APK" gives an installable release build too.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // libmpv (mpv + FFmpeg with every decoder) for Android; Media3 only for its Player interface
+    implementation 'dev.jdtech.mpv:libmpv:1.0.0'
+    implementation 'androidx.media3:media3-common:1.12.0-rc01'
+    implementation 'androidx.media3:media3-ui:1.12.0-rc01'          // SubtitleView (kept; mpv draws subtitles itself)
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.preference:preference:1.2.1'
+}
