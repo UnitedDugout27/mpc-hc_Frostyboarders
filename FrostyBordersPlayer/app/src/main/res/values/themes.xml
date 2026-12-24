@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Frosty" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/frost_accent_dark</item>
+        <item name="colorPrimaryDark">@color/frost_bg</item>
+        <item name="colorAccent">@color/frost_accent</item>
+        <item name="android:windowBackground">@color/frost_bg</item>
+        <item name="android:statusBarColor">@color/frost_bg</item>
+        <item name="android:navigationBarColor">@color/frost_bg</item>
+    </style>
+
+    <!-- Settings keeps a title bar so the screen has a heading and a back arrow on phones -->
+    <style name="Theme.Frosty.Settings" parent="Theme.AppCompat">
+        <item name="colorPrimary">@color/frost_accent_dark</item>
+        <item name="colorPrimaryDark">@color/frost_bg</item>
+        <item name="colorAccent">@color/frost_accent</item>
+        <item name="android:windowBackground">@color/frost_bg</item>
+    </style>
+
+    <style name="Theme.Frosty.Player" parent="Theme.Frosty">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+    </style>
+</resources>

@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.frostyborders.player'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.frostyborders.player'
+        minSdk 26
+        targetSdk 35
+        versionCode 18
+        versionName '1.7'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key so "Build APK" gives an installable release build too.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.12.0-rc01'
+    implementation 'androidx.media3:media3-ui:1.12.0-rc01'          // SubtitleView
+    // FFmpeg for Media3 (NextLib, GPL-3.0): backup decoders for what this device can't decode
+    // (AC3/DTS/TrueHD audio; H.264 10-bit, HEVC, VP9, AV1; DivX/Xvid, MPEG-1/2, WMV from 0.20.0),
+    // an FFmpeg file reader for containers Media3 can't open, and ASS/PGS/VobSub subtitles
+    implementation 'io.github.anilbeesetti:nextlib-media3ext:1.12.0-rc01-0.20.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.preference:preference:1.2.1'
+}

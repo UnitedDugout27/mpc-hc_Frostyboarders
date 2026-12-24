@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="Profiles" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="profile_pick" app:title="Load a profile or template" app:iconSpaceReserved="false"
+            app:summary="Templates change only the look; your saved profiles restore everything."
+            app:persistent="false" />
+        <EditTextPreference
+            app:key="profile_save" app:title="Save these settings as a profile…" app:iconSpaceReserved="false"
+            app:summary="Type a name. The same name replaces that profile."
+            app:persistent="false" />
+        <ListPreference
+            app:key="profile_delete" app:title="Delete a saved profile" app:iconSpaceReserved="false"
+            app:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="FrostyBorders" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="enabled" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="FrostyBorders" app:summaryOn="On" app:summaryOff="Off: black borders" />
+        <ListPreference
+            app:key="style" app:title="Border style" app:iconSpaceReserved="false"
+            app:defaultValue="0" app:entries="@array/style_entries" app:entryValues="@array/style_values"
+            app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference
+            app:key="blur" app:title="Blur (0 = the script's own)" app:iconSpaceReserved="false"
+            app:summary="FastBlur's blur at 1080 lines. 0 works it out like the script does for each style."
+            android:defaultValue="0" app:min="0" android:max="300" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="strip" app:title="Frosty: edge taken (%)" app:iconSpaceReserved="false"
+            app:summary="How much of each edge Frosty blurs from. The script uses 25."
+            android:defaultValue="25" app:min="5" android:max="50" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="feather" app:title="Feather (pixels at 1080p)" app:iconSpaceReserved="false"
+            app:summary="Fades the border over the picture's edge. 0 = sharp edge, 540 = fades halfway in."
+            android:defaultValue="0" app:min="0" android:max="540" app:seekBarIncrement="10" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="divider" app:title="Divider (BDivider, pixels at 1080p)" app:iconSpaceReserved="false"
+            app:summary="A line between the picture and the border. 0 = none."
+            android:defaultValue="0" app:min="0" android:max="40" app:showSeekBarValue="true" />
+        <EditTextPreference
+            app:key="divider_color" app:title="Divider colour" app:iconSpaceReserved="false"
+            app:defaultValue="#000000" app:useSimpleSummaryProvider="true"
+            app:dialogMessage="As #RRGGBB, for example #000000 for black." />
+        <EditTextPreference
+            app:key="border_color" app:title="Colour (Gradient and Plain styles)" app:iconSpaceReserved="false"
+            app:defaultValue="#000000" app:useSimpleSummaryProvider="true"
+            app:dialogMessage="As #RRGGBB, for example #008080 (the script's gradient colour)." />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Border colour and tone" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="auto_tone" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:disableDependentsState="true"
+            app:title="The script's defaults"
+            app:summaryOn="Tone, grain and smoothing as the script sets them for this style and border side"
+            app:summaryOff="Your own values below" />
+        <SeekBarPreference
+            app:key="brightness" app:title="Brightness (Tweak bright)" app:iconSpaceReserved="false"
+            app:dependency="auto_tone"
+            android:defaultValue="0" app:min="-50" android:max="50" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="contrast" app:title="Contrast (%)" app:iconSpaceReserved="false"
+            app:dependency="auto_tone"
+            android:defaultValue="100" app:min="50" android:max="150" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="saturation" app:title="Saturation (%)" app:iconSpaceReserved="false"
+            app:dependency="auto_tone"
+            android:defaultValue="85" app:min="0" android:max="150" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="gamma" app:title="Gamma (x100)" app:iconSpaceReserved="false"
+            app:summary="100 = no change; below 100 = darker (the script uses 50 for top/bottom borders)."
+            app:dependency="auto_tone"
+            android:defaultValue="100" app:min="50" android:max="200" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="grain" app:title="Grain (Texture)" app:iconSpaceReserved="false"
+            app:dependency="auto_tone"
+            android:defaultValue="5" app:min="0" android:max="20" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="smoothing" app:title="Temporal smoothing (%)" app:iconSpaceReserved="false"
+            app:dependency="auto_tone"
+            android:defaultValue="50" app:min="0" android:max="90" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SwitchPreferenceCompat
+            app:key="grain_static" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Static grain" app:summaryOn="Still" app:summaryOff="Moving" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Crop to shrink the borders" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="side_crop" app:title="Side borders (crops the bottom only)" app:iconSpaceReserved="false"
+            app:defaultValue="0" app:entries="@array/crop_entries" app:entryValues="@array/crop_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="tb_crop" app:title="Top/bottom borders (crops left and right evenly)" app:iconSpaceReserved="false"
+            app:defaultValue="0" app:entries="@array/crop_entries" app:entryValues="@array/crop_values"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Black bars detection" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="bars_detect" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Find and crop black bars" />
+        <ListPreference
+            app:key="bars_mode" app:title="How" app:iconSpaceReserved="false"
+            app:dependency="bars_detect"
+            app:defaultValue="file" app:entries="@array/bars_mode_entries" app:entryValues="@array/bars_mode_values"
+            app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference
+            app:key="bars_samples" app:title="Frames checked (whole video)" app:iconSpaceReserved="false"
+            app:dependency="bars_detect"
+            android:defaultValue="12" app:min="4" android:max="32" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="bars_darkness" app:title="Darkness (BB_DARKNESS)" app:iconSpaceReserved="false"
+            app:summary="A line counts as bar at or below this brightness (video black = 16)."
+            android:defaultValue="40" app:min="16" android:max="80" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="bars_coverage" app:title="Coverage % (whole video)" app:iconSpaceReserved="false"
+            app:summary="Crop a bar found in at least this % of the checked frames. 100 = only bars in every frame."
+            android:defaultValue="50" app:min="10" android:max="100" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Cropping (every video, in video pixels)" app:iconSpaceReserved="false">
+        <SeekBarPreference app:key="crop_left" app:title="Left" app:iconSpaceReserved="false"
+            android:defaultValue="0" app:min="0" android:max="200" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="crop_top" app:title="Top" app:iconSpaceReserved="false"
+            android:defaultValue="0" app:min="0" android:max="200" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="crop_right" app:title="Right" app:iconSpaceReserved="false"
+            android:defaultValue="0" app:min="0" android:max="200" app:showSeekBarValue="true" />
+        <SeekBarPreference app:key="crop_bottom" app:title="Bottom" app:iconSpaceReserved="false"
+            android:defaultValue="0" app:min="0" android:max="200" app:showSeekBarValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Playback" app:iconSpaceReserved="false">
+        <MultiSelectListPreference
+            app:key="bar_buttons" app:title="Bottom bar buttons" app:iconSpaceReserved="false"
+            app:summary="Tick the buttons shown under the seek bar when the controls are up."
+            app:entries="@array/bar_button_entries" app:entryValues="@array/bar_button_values"
+            app:defaultValue="@array/bar_button_defaults" />
+        <ListPreference
+            app:key="tap_action" app:title="Tapping the video" app:iconSpaceReserved="false"
+            app:defaultValue="play_pause" app:entries="@array/tap_entries" app:entryValues="@array/tap_values"
+            app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference
+            app:key="speed" app:title="Playback speed (%)" app:iconSpaceReserved="false"
+            app:summary="100 = normal. Pitch stays natural. Also on the speed button at the top of the player."
+            android:defaultValue="100" app:min="25" android:max="300" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SwitchPreferenceCompat
+            app:key="resume" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Resume where you left off"
+            app:summary="Each video remembers its position. Finished videos start from the beginning." />
+        <SwitchPreferenceCompat
+            app:key="auto_next" app:defaultValue="false" app:iconSpaceReserved="false"
+            app:title="Play the next video automatically"
+            app:summary="When a video ends, play the next one in the same folder." />
+        <Preference
+            app:key="clear_memory" app:title="Forget saved positions and bookmarks" app:iconSpaceReserved="false"
+            app:summary="For every video." />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Subtitles and audio" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="subs_default" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Subtitles on by default"
+            app:summary="When a video has subtitles, show them from the start (the track marked default, else one in your language, else the first). Pick another or turn them off with the Subtitles button." />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Touch gestures" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="gestures" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Gestures on the video"
+            app:summary="Swipe up/down: volume. Drag left/right: seek. Double-tap the left or right half: skip back or forward (keep tapping to skip more)." />
+        <SeekBarPreference
+            app:key="double_tap_step" app:title="Double-tap skips (seconds)" app:iconSpaceReserved="false"
+            app:dependency="gestures"
+            android:defaultValue="10" app:min="5" android:max="60" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="swipe_seek_range" app:title="Drag across the whole screen seeks (seconds)" app:iconSpaceReserved="false"
+            app:dependency="gestures"
+            android:defaultValue="90" app:min="30" android:max="600" app:seekBarIncrement="30" app:showSeekBarValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Performance" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="downscale" app:title="Downscale video" app:iconSpaceReserved="false"
+            app:defaultValue="0" app:entries="@array/downscale_entries" app:entryValues="@array/downscale_values"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            app:key="gpu_buffers_info" app:selectable="false" app:iconSpaceReserved="false"
+            app:title="Border blur precision"
+            app:summary="Shown after a video has played once." />
+        <Preference
+            app:key="downscale_note" app:selectable="false" app:iconSpaceReserved="false"
+            app:summary="Draws a smaller copy of each frame, so the borders and the picture take less of the GPU. It does not lighten the decoding itself: if a 4K file still stutters, this device's decoder can't keep up with it." />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Remote control" app:iconSpaceReserved="false">
+        <SeekBarPreference
+            app:key="seek_step" app:title="Left/right skips (seconds)" app:iconSpaceReserved="false"
+            android:defaultValue="10" app:min="5" android:max="60" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <Preference
+            app:key="reset" app:title="Reset all settings" app:iconSpaceReserved="false"
+            app:summary="Back to the defaults above." />
+    </PreferenceCategory>
+</PreferenceScreen>

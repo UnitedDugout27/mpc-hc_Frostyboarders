@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FrostyBorders Player</string>
+    <string name="settings">Settings</string>
+    <string name="pause">Pause</string>
+    <string name="play">Play</string>
+    <string name="cant_play">Can\'t play this video (%1$s)</string>
+    <string name="open_file">Open file</string>
+    <string name="no_picker">No file picker found on this device.</string>
+        <string name="no_permission">Allow access to videos to list them here, or use Open file.</string>
+    <string name="no_videos">No videos found. Use Open file to pick one.</string>
+    <string name="videos_count">%1$d videos on this device</string>
+
+    <string-array name="crop_entries">
+        <item>Disabled</item>
+        <item>To screen</item>
+        <item>75%</item>
+        <item>50%</item>
+        <item>45%</item>
+        <item>30%</item>
+        <item>25%</item>
+    </string-array>
+    <string-array name="crop_values" translatable="false">
+        <item>0</item>
+        <item>100</item>
+        <item>75</item>
+        <item>50</item>
+        <item>45</item>
+        <item>30</item>
+        <item>25</item>
+    </string-array>
+
+    <string-array name="bar_button_entries">
+        <item>Previous video (in the folder)</item>
+        <item>Skip back</item>
+        <item>Skip forward</item>
+        <item>Next video (in the folder)</item>
+        <item>Start over</item>
+        <item>Add bookmark</item>
+        <item>Bookmarks list</item>
+        <item>FrostyBorders on/off</item>
+        <item>Blur (cycles 50-300)</item>
+        <item>Feather (cycles 0-540)</item>
+        <item>Temporal smoothing (cycles)</item>
+        <item>Grain (cycles)</item>
+        <item>Side crop (cycles the presets)</item>
+        <item>Top/bottom crop (cycles the presets)</item>
+        <item>Black bars detection on/off</item>
+        <item>Border style (cycles)</item>
+        <item>Next profile</item>
+        <item>Playback speed</item>
+        <item>Audio track (pick from a list)</item>
+        <item>Downscale (cycles Off, 1080p, 720p, 540p, 480p)</item>
+        <item>Subtitles (pick a track or off)</item>
+    </string-array>
+    <string-array name="bar_button_values" translatable="false">
+        <item>prev</item>
+        <item>rew</item>
+        <item>fwd</item>
+        <item>next</item>
+        <item>restart</item>
+        <item>bookmark</item>
+        <item>bookmarks</item>
+        <item>frosty</item>
+        <item>blur</item>
+        <item>feather</item>
+        <item>smoothing</item>
+        <item>grain</item>
+        <item>side_crop</item>
+        <item>tb_crop</item>
+        <item>bars</item>
+        <item>style</item>
+        <item>profile</item>
+        <item>speed</item>
+        <item>audio</item>
+        <item>downscale</item>
+        <item>subs</item>
+    </string-array>
+    <string-array name="bar_button_defaults" translatable="false">
+        <item>prev</item>
+        <item>rew</item>
+        <item>fwd</item>
+        <item>next</item>
+        <item>bookmark</item>
+        <item>bookmarks</item>
+        <item>frosty</item>
+        <item>feather</item>
+        <item>side_crop</item>
+        <item>tb_crop</item>
+    </string-array>
+
+    <string-array name="bars_mode_entries">
+        <item>Whole video: one crop, from frames checked when it opens</item>
+        <item>Scene by scene: follows the picture while it plays</item>
+    </string-array>
+    <string-array name="bars_mode_values" translatable="false">
+        <item>file</item>
+        <item>scene</item>
+    </string-array>
+
+    <string-array name="downscale_entries">
+        <item>Off (full resolution)</item>
+        <item>1080p</item>
+        <item>720p</item>
+        <item>540p</item>
+        <item>480p</item>
+    </string-array>
+    <string-array name="downscale_values" translatable="false">
+        <item>0</item>
+        <item>1080</item>
+        <item>720</item>
+        <item>540</item>
+        <item>480</item>
+    </string-array>
+
+    <string-array name="tap_entries">
+        <item>Tap: play/pause · Hold: show controls</item>
+        <item>Tap: show controls · Hold: play/pause</item>
+    </string-array>
+    <string-array name="tap_values" translatable="false">
+        <item>play_pause</item>
+        <item>controls</item>
+    </string-array>
+
+    <string-array name="style_entries">
+        <item>Frosty</item>
+        <item>Clone (Clone=1)</item>
+        <item>Clone, zoomed (Clone=3)</item>
+        <item>Colour gradient (FrostyGradient)</item>
+        <item>Plain colour (Plain)</item>
+        <item>Frosty2 (heavier blur)</item>
+    </string-array>
+    <string-array name="style_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+    </string-array>
+</resources>
