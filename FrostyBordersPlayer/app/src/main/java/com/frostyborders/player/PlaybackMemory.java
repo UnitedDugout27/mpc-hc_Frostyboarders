@@ -10,9 +10,10 @@ import java.util.List;
 
 /** Remembers where each video was left, and its bookmarks. Kept on the device in app storage. */
 final class PlaybackMemory {
-    private final SharedPreferences positions, bookmarks, recent;
+    private final SharedPreferences positions, bookmarks, recent, watched;
 
     PlaybackMemory(Context ctx) {
+        watched = ctx.getSharedPreferences("watched", Context.MODE_PRIVATE);
         recent = ctx.getSharedPreferences("recent", Context.MODE_PRIVATE);
         positions = ctx.getSharedPreferences("positions", Context.MODE_PRIVATE);
         bookmarks = ctx.getSharedPreferences("bookmarks", Context.MODE_PRIVATE);
@@ -27,6 +28,7 @@ final class PlaybackMemory {
     void savePosition(Uri u, long ms, long durationMs) {
         if (u == null) return;
         boolean nearEnd = durationMs > 0 && (ms >= durationMs - 15000 || ms >= durationMs * 0.98);
+        if (nearEnd) setWatched(u, true);
         if (ms < 5000 || nearEnd) positions.edit().remove(key(u)).apply();
         else positions.edit().putLong(key(u), ms).apply();
     }
@@ -89,7 +91,17 @@ final class PlaybackMemory {
     int recentIndex() { return recent.getInt("index", 0); }
     String recentName() { return recent.getString("name", ""); }
 
+    /** Watched to the end (the folder list dims these). */
+    boolean isWatched(Uri u) { return u != null && watched.getBoolean(key(u), false); }
+
+    void setWatched(Uri u, boolean w) {
+        if (u == null) return;
+        if (w) watched.edit().putBoolean(key(u), true).apply();
+        else watched.edit().remove(key(u)).apply();
+    }
+
     void clearAll() {
+        watched.edit().clear().apply();
         positions.edit().clear().apply();
         bookmarks.edit().clear().apply();
     }

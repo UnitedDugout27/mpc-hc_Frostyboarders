@@ -67,6 +67,8 @@ public class MainActivity extends AppCompatActivity {
         final int kind; final String name; final String path; final Uri uri; final String docId; final long dur;
         int count;
         long date;           // last changed, ms (for sorting by date)
+        int watchedCount;    // folders: videos inside watched to the end
+        boolean watched;     // videos: watched to the end; folders: every video inside watched
         Entry(int kind, String name, String path, Uri uri, String docId, long dur) {
             this.kind = kind; this.name = name; this.path = path; this.uri = uri; this.docId = docId; this.dur = dur;
         }
@@ -146,10 +148,10 @@ public class MainActivity extends AppCompatActivity {
                 if (position < entries.size()) open(entries.get(position));
             });
             v.setOnItemLongClickListener((parent, view, position, id) -> {
-                if (position < entries.size() && loc.kind == L_HOME && entries.get(position).kind == K_TREE) {
-                    confirmRemoveTree(entries.get(position));
-                    return true;
-                }
+                if (position >= entries.size()) return false;
+                Entry e = entries.get(position);
+                if (loc.kind == L_HOME && e.kind == K_TREE) { confirmRemoveTree(e); return true; }
+                if (e.kind == K_VIDEO) { toggleWatched(e); return true; }
                 return false;
             });
         }
@@ -206,6 +208,17 @@ public class MainActivity extends AppCompatActivity {
         play(pl, Math.max(0, Math.min(memory.recentIndex(), pl.size() - 1)));
     }
 
+    /** Hold OK on a video: mark it watched or not watched. */
+    private void toggleWatched(Entry e) {
+        boolean w = memory.isWatched(e.uri);
+        new AlertDialog.Builder(this).setTitle(e.name)
+                .setItems(new String[]{w ? "Mark as not watched" : "Mark as watched"}, (d, which) -> {
+                    memory.setWatched(e.uri, !w);
+                    if (!w) memory.clearPosition(e.uri);
+                    refresh();
+                }).show();
+    }
+
     // ---- Folder view: list, compact list, large text or grid; sort; details ----------------------
 
     /** Reads the Folder view settings and switches list/grid. True if anything changed. */
@@ -218,7 +231,14 @@ public class MainActivity extends AppCompatActivity {
         boolean grid = "grid".equals(v);
         int item = grid ? R.layout.item_grid : "compact".equals(v) ? R.layout.item_video_compact
                 : "large".equals(v) ? R.layout.item_video_large : R.layout.item_video;
-        adapter = new ArrayAdapter<>(this, item, R.id.name, new ArrayList<>());
+        adapter = new ArrayAdapter<String>(this, item, R.id.name, new ArrayList<>()) {
+            @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                View v = super.getView(position, convertView, parent);
+                boolean w = position < entries.size() && entries.get(position).watched;
+                v.setAlpha(w ? 0.45f : 1f);      // watched: dimmed
+                return v;
+            }
+        };
         listView.setVisibility(grid ? View.GONE : View.VISIBLE);
         gridView.setVisibility(grid ? View.VISIBLE : View.GONE);
         list = grid ? gridView : listView;
@@ -500,12 +520,15 @@ public class MainActivity extends AppCompatActivity {
     private String rowText(Loc l, Entry e) {
         String icon, name, meta = "";
         switch (e.kind) {
-            case K_FOLDER: icon = "📁"; name = e.name; if (e.count > 0) meta = "(" + e.count + ")"; break;
+            case K_FOLDER: icon = "📁"; name = e.name;
+                if (e.count > 0) meta = e.watchedCount > 0 && e.watchedCount < e.count
+                        ? "(" + e.watchedCount + " of " + e.count + " watched)" : "(" + e.count + ")";
+                break;
             case K_TREE: icon = l.kind == L_HOME ? "📂" : "📁"; name = e.name; break;
             case K_ALL: icon = "🎞"; name = "All videos"; meta = "(" + e.count + ")"; break;
             case K_ADD_TREE: icon = "➕"; name = "Add a folder (USB drive, SD card, …)"; break;
             default: {
-                icon = "🎬"; name = e.name;
+                icon = e.watched ? "✓" : "🎬"; name = e.name;
                 StringBuilder sb = new StringBuilder();
                 if (e.dur > 0) sb.append(fmt(e.dur));
                 long pos = memory.position(e.uri);
@@ -577,6 +600,7 @@ public class MainActivity extends AppCompatActivity {
                         }
                         f.count++;
                         f.date = Math.max(f.date, v.date);     // a folder's date: its newest video
+                        if (memory.isWatched(v.uri)) f.watchedCount++;
                     }
                 }
                 List<Entry> fl = new ArrayList<>(folders.values());
@@ -616,6 +640,10 @@ public class MainActivity extends AppCompatActivity {
                 break;
             }
             default: break;
+        }
+        for (Entry e : out) {
+            if (e.kind == K_VIDEO) e.watched = memory.isWatched(e.uri);
+            else if (e.kind == K_FOLDER) e.watched = e.count > 0 && e.watchedCount >= e.count;
         }
         return out;
     }

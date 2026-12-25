@@ -416,6 +416,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             @Override public void onPlaybackStateChanged(int state) {
                 if (state != Player.STATE_ENDED) return;
                 memory.clearPosition(uri);              // finished: next time starts from the beginning
+                memory.setWatched(uri, true);
                 if (settings.autoNext && index + 1 < playlist.size()) playIndex(index + 1);
                 else setControlsVisible(true);
             }
@@ -1250,15 +1251,17 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         long now = android.os.SystemClock.uptimeMillis();
         if (hideAt > 0 && now >= hideAt && controls.getVisibility() == View.VISIBLE
                 && player.isPlaying() && !userSeeking) setControlsVisible(false);
-        // Some files never say they've ended (odd timestamps): at the last second, not moving for
-        // 3 seconds, while it should be playing -> treat it as finished
+        // Some files never say they've ended (old AVIs: odd timestamps, a length that's a little
+        // longer than the video): near the end, not moving for 3 seconds while it should be
+        // playing -> treat it as finished
         long dur = player.getDuration(), pos = player.getCurrentPosition();
-        boolean atEnd = dur > 0 && dur != C.TIME_UNSET && pos >= dur - 1500
-                && player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED;
-        if (atEnd && pos == endPos) {
+        boolean atEnd = dur > 0 && dur != C.TIME_UNSET && pos >= Math.max(dur - 30000, dur * 95 / 100)
+                && player.getPlayWhenReady() && !userSeeking && player.getPlaybackState() != Player.STATE_ENDED;
+        if (atEnd && Math.abs(pos - endPos) < 100) {
             if (now - endSince > 3000) {
                 endSince = Long.MAX_VALUE / 2;
                 memory.clearPosition(uri);
+                memory.setWatched(uri, true);
                 if (settings.autoNext && index + 1 < playlist.size()) playIndex(index + 1);
             }
         } else {

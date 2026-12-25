@@ -255,6 +255,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         }
         state = STATE_BUFFERING;
         loaded = false;
+        startSeen = false;
         mpv.setPropertyString("start", String.format(Locale.US, "%.3f", startMs / 1000.0));
         mpv.setPropertyBoolean("pause", !playWhenReady);
         mpv.command(new String[]{"loadfile", target, "replace"});
@@ -317,6 +318,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         return Futures.immediateVoidFuture();
     }
     private boolean surfaceAttached, prepareWaiting;
+    private boolean startSeen;        // mpv has started the file we asked for (START_FILE)
 
     @Override
     protected ListenableFuture<?> handleClearVideoOutput(@Nullable Object videoOutput) {
@@ -391,10 +393,12 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         main.post(() -> {
             switch (eventId) {
                 case MPVLib.MpvEvent.MPV_EVENT_START_FILE:
+                    startSeen = true;
                     if (item != null) state = STATE_BUFFERING;
                     break;
                 case MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED:
                     loaded = true;
+                    error = null;
                     state = STATE_READY;
                     readTracks();
                     break;
@@ -406,8 +410,10 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
                     readVideoSize();
                     break;
                 case MPVLib.MpvEvent.MPV_EVENT_END_FILE:
-                    // Ended before it ever opened: mpv couldn't play it
-                    if (!loaded && item != null && state == STATE_BUFFERING) {
+                    // Ended before it ever opened: mpv couldn't play it. Only once this file has
+                    // started: switching files first ends the OLD one, which isn't a failure (that
+                    // mix-up left the next file "broken": no saved position, controls stuck, no auto-next)
+                    if (startSeen && !loaded && item != null && state == STATE_BUFFERING) {
                         error = new PlaybackException("mpv couldn't open this file", null,
                                 PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED);
                         state = STATE_IDLE;

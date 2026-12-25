@@ -117,7 +117,7 @@ public class SettingsActivity extends AppCompatActivity {
             if (forget != null) {
                 forget.setOnPreferenceClickListener(p -> {
                     new PlaybackMemory(requireContext()).clearAll();
-                    android.widget.Toast.makeText(requireContext(), "Saved positions and bookmarks cleared.",
+                    android.widget.Toast.makeText(requireContext(), "Saved positions, bookmarks and watched marks cleared.",
                             android.widget.Toast.LENGTH_SHORT).show();
                     return true;
                 });

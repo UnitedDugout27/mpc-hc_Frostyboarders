@@ -163,7 +163,7 @@
             app:title="Play the next video automatically"
             app:summary="When a video ends, play the next one in the same folder." />
         <Preference
-            app:key="clear_memory" app:title="Forget saved positions and bookmarks" app:iconSpaceReserved="false"
+            app:key="clear_memory" app:title="Forget saved positions, bookmarks and watched marks" app:iconSpaceReserved="false"
             app:summary="For every video." />
     </PreferenceCategory>
 
