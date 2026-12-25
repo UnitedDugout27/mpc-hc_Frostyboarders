@@ -23,6 +23,33 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     public static class SettingsFragment extends PreferenceFragmentCompat {
+        // Greyed-out rows show no highlight, so the remote seemed stuck on them: skip them instead
+        private final java.util.WeakHashMap<android.view.View, int[]> blocked = new java.util.WeakHashMap<>();
+
+        @Override
+        public void onViewCreated(@androidx.annotation.NonNull android.view.View view, Bundle savedInstanceState) {
+            super.onViewCreated(view, savedInstanceState);
+            androidx.recyclerview.widget.RecyclerView list = getListView();
+            list.getViewTreeObserver().addOnGlobalLayoutListener(() -> skipDisabledRows(list));
+        }
+
+        private void skipDisabledRows(androidx.recyclerview.widget.RecyclerView list) {
+            for (int i = 0; i < list.getChildCount(); i++) {
+                android.view.View row = list.getChildAt(i);
+                int[] was = blocked.get(row);   // {focusable, descendant focusability} before blocking
+                boolean group = row instanceof android.view.ViewGroup;
+                if (!row.isEnabled() && was == null) {
+                    blocked.put(row, new int[]{row.isFocusable() ? 1 : 0,
+                            group ? ((android.view.ViewGroup) row).getDescendantFocusability() : 0});
+                    row.setFocusable(false);
+                    if (group) ((android.view.ViewGroup) row).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+                } else if (row.isEnabled() && was != null) {
+                    blocked.remove(row);
+                    row.setFocusable(was[0] == 1);
+                    if (group) ((android.view.ViewGroup) row).setDescendantFocusability(was[1]);
+                }
+            }
+        }
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.preferences, rootKey);
