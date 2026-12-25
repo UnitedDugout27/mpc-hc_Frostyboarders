@@ -17,6 +17,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -169,6 +170,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         renderer = new FrostyRenderer(this, glView, this, settings);
         // Subtitles stay inside the part of the picture that's shown (crops and black bars)
         renderer.setCropListener((u0, v0, u1, v1) -> { if (player != null) player.setVisibleArea(u0, v0, u1, v1); });
+        addStatusLine();
         glView.setRenderer(renderer);
         glView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
 
@@ -226,6 +228,32 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         player.setDownscale(settings.downscale);
         player.addListener(playerListener);
         if (videoSurface != null) player.setVideoSurface(videoSurface);
+    }
+
+    // Test build: a status line in the corner (pictures received, sizes, mpv's output and decoder)
+    private TextView statusLine;
+    private final Runnable statusTick = new Runnable() {
+        @Override public void run() {
+            if (statusLine != null && player != null && renderer != null) {
+                statusLine.setText("pictures " + renderer.framesReceived() + " · app size " + renderer.sizeInfo()
+                        + "\n" + player.status());
+            }
+            handler.postDelayed(this, 500);
+        }
+    };
+
+    private void addStatusLine() {
+        statusLine = new TextView(this);
+        statusLine.setTextColor(0xFFFFFF00);
+        statusLine.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        statusLine.setBackgroundColor(0x99000000);
+        statusLine.setPadding(12, 8, 12, 8);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.START);
+        lp.setMargins(16, 16, 16, 16);
+        ((ViewGroup) findViewById(R.id.root)).addView(statusLine, lp);
+        handler.post(statusTick);
     }
 
     // mpv: when playback starts but no picture reaches the Surface, try mpv's direct output once,

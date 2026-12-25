@@ -81,6 +81,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private volatile int bufW, bufH;
     private volatile long framesReceived;            // pictures that reached the Surface (mpv check)
     long framesReceived() { return framesReceived; }
+    String sizeInfo() { return videoW + "x" + videoH + " (surface " + bufW + "x" + bufH + ")"; }
 
     /** mpv build: told the part of the frame that's shown, so it can keep subtitles inside it. */
     interface CropListener { void onCrop(float u0, float v0, float u1, float v1); }
@@ -152,7 +153,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         if (surfaceTexture != null) surfaceTexture.release();
         surfaceTexture = new SurfaceTexture(oesTex);
         // mpv draws into this Surface with EGL: its size is the buffer size (set per video below)
-        surfaceTexture.setDefaultBufferSize(bufW > 0 ? bufW : 1920, bufH > 0 ? bufH : 1080);
+        if (bufW <= 0 || bufH <= 0) { bufW = 1920; bufH = 1080; }
+        surfaceTexture.setDefaultBufferSize(bufW, bufH);
         surfaceTexture.setOnFrameAvailableListener(this);
         surface = new Surface(surfaceTexture);
         haveFrame = false;
@@ -260,6 +262,9 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
         GLES20.glViewport(0, 0, sw, sh);
+        if (haveFrame && (videoW <= 0 || videoH <= 0) && bufW > 0 && bufH > 0) {
+            videoW = bufW; videoH = bufH;           // mpv: pictures arrive before a size did; use the Surface's
+        }
         if (!haveFrame || videoW <= 0 || videoH <= 0) {
             GLES20.glClearColor(0f, 0f, 0f, 1f);
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);

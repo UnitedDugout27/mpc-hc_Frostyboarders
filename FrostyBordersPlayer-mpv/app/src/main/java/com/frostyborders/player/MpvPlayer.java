@@ -339,6 +339,10 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
                     break;
                 case MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART:
                     if (loaded && state != STATE_ENDED) state = STATE_READY;
+                    readVideoSize();
+                    break;
+                case MPVLib.MpvEvent.MPV_EVENT_VIDEO_RECONFIG:
+                    readVideoSize();
                     break;
                 case MPVLib.MpvEvent.MPV_EVENT_END_FILE:
                     // Ended before it ever opened: mpv couldn't play it
@@ -396,6 +400,31 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     private boolean directOutput;
 
     // ---- helpers ------------------------------------------------------------------------------
+
+    /** Asks mpv for the video's size (in case the observed values never came). */
+    private void readVideoSize() {
+        if (mpv == null) return;
+        Integer w = mpv.getPropertyInt("dwidth"), h = mpv.getPropertyInt("dheight");
+        if (w == null || h == null || w <= 0 || h <= 0) {
+            w = mpv.getPropertyInt("video-params/dw"); h = mpv.getPropertyInt("video-params/dh");
+        }
+        if (w != null && h != null && w > 0 && h > 0 && (w != videoW || h != videoH)) {
+            videoW = w; videoH = h;
+            applySurfaceSize();
+        }
+    }
+
+    /** One line for the on-screen status: what mpv is doing with the picture. */
+    String status() {
+        if (mpv == null) return "mpv not running";
+        String vo = mpv.getPropertyString("current-vo");
+        String hw = mpv.getPropertyString("hwdec-current");
+        String codec = mpv.getPropertyString("video-codec");
+        String last;
+        synchronized (problems) { last = problems.isEmpty() ? "" : problems.peekLast(); }
+        return "vo " + vo + " · hwdec " + hw + " · " + codec + " · mpv size " + videoW + "x" + videoH
+                + (last.isEmpty() ? "" : "\nlast: " + last);
+    }
 
     /** The picture mpv draws: the video's display size, no taller than maxLines. */
     private void applySurfaceSize() {
