@@ -2,6 +2,7 @@
 // FrostyBorders script makes it (Frosty, Clone, gradient or plain), with BDivider, Blend,
 // Levels gamma, Tweak, AddGrainC-like grain and feather.
 varying vec2 vUv;
+uniform vec3 uNight;
 uniform VIDEO_SAMPLER uVideo;
 uniform mat4 uTexMatrix;
 uniform sampler2D uBorder;   // the blurred clips (stored bottom-up)
@@ -170,5 +171,6 @@ void main() {
     }
     // The screen is 8-bit: dither the borders' smooth gradients so they don't show steps
     if (border) c += dither8(gl_FragCoord.xy, uSeed + 211.0);
+    c *= uNight;                 // night filter (1,1,1 when off): warmer and dimmer, black stays black
     gl_FragColor = vec4(c, 1.0);
 }

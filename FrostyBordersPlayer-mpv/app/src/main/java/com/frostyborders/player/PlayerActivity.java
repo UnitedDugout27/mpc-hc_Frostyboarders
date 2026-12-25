@@ -67,7 +67,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     /** Every bottom-bar button, in the order they appear. Ids match res/values/strings.xml bar_button_values. */
     private static final String[] BUTTON_ORDER = {
             "prev", "rew", "fwd", "next", "restart", "bookmark", "bookmarks",
-            "frosty", "blur", "feather", "smoothing", "grain", "side_crop", "tb_crop", "bars", "recheck",
+            "frosty", "blur", "feather", "smoothing", "grain", "side_crop", "tb_crop", "bars", "recheck", "night",
             "style", "profile", "speed", "audio", "downscale", "subs", "mpvout"};
     private static final String[] MPV_OUTPUTS = {MpvPlayer.OUT_GPU, MpvPlayer.OUT_DIRECT, MpvPlayer.OUT_GPU_NOSYNC};
     private static final String[] MPV_OUTPUT_NAMES = {"GPU", "Hardware direct", "GPU, no wait"};
@@ -133,6 +133,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             updateProgress();
+            applyNight();                         // also starts/stops the schedule on time
             long now = System.currentTimeMillis();
             if (now - lastSave > 10000 && player != null && player.isPlaying()) { savePosition(); lastSave = now; }
             handler.postDelayed(this, 500);
@@ -510,6 +511,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     /** Re-reads the settings (after the Settings screen or a bottom-bar button changed them). */
     private void reloadSettings() {
+        nightShown = new float[]{-1f, -1f, -1f};   // re-apply the night filter with the new settings
         FrostySettings fresh = FrostySettings.load(this);
         boolean barsChanged = fresh.barsDetect != settings.barsDetect || fresh.barsScene != settings.barsScene
                 || fresh.barsDarkness != settings.barsDarkness
@@ -577,6 +579,9 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         label("tb_crop", "Top/bottom crop: " + cropName(s.tbCrop), true);
         label("bars", "Black bars: " + (!s.barsDetect ? "Off" : s.barsScene ? "Scene" : "Whole video"), true);
         label("recheck", "⟳ Recheck bars", true);
+        label("night", "Night: " + (NightFilter.ON.equals(s.nightMode) ? "On"
+                : NightFilter.SCHEDULE.equals(s.nightMode)
+                    ? "Timer (" + (NightFilter.active(s, java.util.Calendar.getInstance()) ? "on" : "off") + ")" : "Off"), true);
         label("style", "Style: " + STYLE_NAMES[(s.style >= 0 && s.style < STYLE_NAMES.length) ? s.style : 0], s.enabled);
         String profile = FrostyProfiles.activeName(this);
         label("profile", "Profile: " + (profile.isEmpty() ? "–" : profile), true);
@@ -594,6 +599,29 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         b.setText(text);
         b.setEnabled(enabled);
         b.setAlpha(enabled ? 1f : 0.4f);
+    }
+
+    // Night filter: the video and borders through the shader, subtitles and controls through a colour filter
+    private float[] nightShown;
+    private void applyNight() {
+        if (renderer == null || settings == null) return;
+        float[] f = NightFilter.factors(settings, java.util.Calendar.getInstance());
+        if (java.util.Arrays.equals(f, nightShown) && (f != null || nightShown == null)) return;
+        boolean wasOn = nightShown != null;
+        nightShown = f;
+        renderer.setNight(f);
+        android.graphics.Paint paint = null;
+        if (f != null) {
+            paint = new android.graphics.Paint();
+            paint.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
+                    f[0], 0, 0, 0, 0,   0, f[1], 0, 0, 0,   0, 0, f[2], 0, 0,   0, 0, 0, 1, 0}));
+        }
+        for (View v : new View[]{controls, subtitleView, findViewById(R.id.video_zone)}) {
+            if (v == null) continue;
+            if (paint != null) v.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+            else v.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+        if (wasOn != (f != null) && buttons.containsKey("night")) refreshButtons();
     }
 
     private void onBarButton(String id) {
@@ -617,6 +645,12 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             case "grain": prefs.edit().putInt("grain", nextStep(GRAIN_STEPS, s.grain)).apply(); break;
             case "side_crop": prefs.edit().putString("side_crop", String.valueOf(nextInList(CROP_STEPS, s.sideCrop))).apply(); break;
             case "tb_crop": prefs.edit().putString("tb_crop", String.valueOf(nextInList(CROP_STEPS, s.tbCrop))).apply(); break;
+            case "night": {   // Off -> On -> Scheduled -> Off
+                String next = NightFilter.OFF.equals(s.nightMode) ? NightFilter.ON
+                        : NightFilter.ON.equals(s.nightMode) ? NightFilter.SCHEDULE : NightFilter.OFF;
+                prefs.edit().putString("night_mode", next).apply();
+                break;
+            }
             case "recheck":
                 recheckBars();
                 break;

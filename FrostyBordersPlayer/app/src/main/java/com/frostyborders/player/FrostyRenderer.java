@@ -103,6 +103,12 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private long nextProbe;
     private volatile String followKey;
 
+    private volatile float[] night = {1f, 1f, 1f};
+    void setNight(float[] f) {
+        float[] n = f == null ? new float[]{1f, 1f, 1f} : f;
+        if (!java.util.Arrays.equals(n, night)) { night = n; view.requestRender(); }
+    }
+
     void setSettings(FrostySettings s) { settings = s; resetTemporal = true; view.requestRender(); }
 
     /** Current layout, for the UI (e.g. to show what was detected). */
@@ -370,6 +376,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         GLES20.glUniform1i(loc(pFinal, "uBorder"), 1);
         GLES20.glUniform1f(loc(pFinal, "uHD"), plan.hd ? 1f : 0f);
         GLES20.glUniform1f(loc(pFinal, "uEnabled"), s.enabled ? 1f : 0f);
+        float[] nf = night;
+        GLES20.glUniform3f(loc(pFinal, "uNight"), nf[0], nf[1], nf[2]);
         GLES20.glUniform4f(loc(pFinal, "uTone"), plan.bright / 255f, plan.cont, plan.sat, plan.gamma);
         GLES20.glUniform1f(loc(pFinal, "uGrain"), (float) Math.sqrt(Math.max(0f, plan.grainVar)) / 255f);
         GLES20.glUniform1f(loc(pFinal, "uSeed"), s.grainStatic ? 7f : (float) (frameCount % 997));

@@ -81,6 +81,20 @@ public class SettingsActivity extends AppCompatActivity {
                 else if ("8".equals(b)) gpu.setSummary("8-bit: this device's GPU can't blur at 16-bit, so the borders use "
                         + "an 8-bit-friendly blur and dithering to stay smooth.");
             }
+            for (String key : new String[]{"night_start", "night_end"}) {
+                androidx.preference.EditTextPreference time = findPreference(key);
+                if (time == null) continue;
+                time.setOnPreferenceChangeListener((pref, value) -> {
+                    Integer m = NightFilter.parse(String.valueOf(value));
+                    if (m == null) { toast("Type the time as HH:MM in 24-hour time, for example 21:00."); return false; }
+                    String norm = String.format(java.util.Locale.US, "%02d:%02d", m / 60, m % 60);
+                    if (!norm.equals(String.valueOf(value))) {
+                        ((androidx.preference.EditTextPreference) pref).setText(norm);
+                        return false;
+                    }
+                    return true;
+                });
+            }
             Preference recheck = findPreference("bars_recheck");
             if (recheck != null) {
                 recheck.setOnPreferenceClickListener(p -> {

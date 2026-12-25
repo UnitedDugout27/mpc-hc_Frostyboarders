@@ -39,6 +39,10 @@ public final class FrostySettings {
     public boolean tapPlayPause = true; // tap = play/pause (long-press = controls); false swaps them
     public boolean gestures = true;    // swipe volume / drag seek / double-tap skip
     public boolean subsDefault = true; // subtitles on when a video starts
+    public String nightMode = NightFilter.OFF;   // night filter: off, on, schedule
+    public int nightWarmth = 60;                 // 0..100: how amber
+    public int nightBrightness = 70;             // 5..100: % of normal brightness
+    public String nightStart = "21:00", nightEnd = "08:00";
     public String mpvOutput = MpvPlayer.OUT_GPU;
     public int doubleTapStep = 10;     // seconds
     public int swipeSeekRange = 90;    // seconds for a drag across the whole screen
@@ -82,6 +86,11 @@ public final class FrostySettings {
         s.tapPlayPause = !"controls".equals(p.getString("tap_action", "play_pause"));
         s.gestures = p.getBoolean("gestures", s.gestures);
         s.subsDefault = p.getBoolean("subs_default", s.subsDefault);
+        s.nightMode = p.getString("night_mode", s.nightMode);
+        s.nightWarmth = p.getInt("night_warmth", s.nightWarmth);
+        s.nightBrightness = p.getInt("night_brightness", s.nightBrightness);
+        s.nightStart = p.getString("night_start", s.nightStart);
+        s.nightEnd = p.getString("night_end", s.nightEnd);
         s.mpvOutput = p.getString("mpv_out", s.mpvOutput);
         s.doubleTapStep = p.getInt("double_tap_step", s.doubleTapStep);
         s.swipeSeekRange = p.getInt("swipe_seek_range", s.swipeSeekRange);

@@ -47,6 +47,7 @@
         <item>Top/bottom crop (cycles the presets)</item>
         <item>Black bars detection on/off</item>
         <item>Recheck black bars on this frame</item>
+        <item>Night filter (Off, On, Timer)</item>
         <item>Border style (cycles)</item>
         <item>Next profile</item>
         <item>Playback speed</item>
@@ -71,6 +72,7 @@
         <item>tb_crop</item>
         <item>bars</item>
         <item>recheck</item>
+        <item>night</item>
         <item>style</item>
         <item>profile</item>
         <item>speed</item>
@@ -139,5 +141,15 @@
         <item>3</item>
         <item>4</item>
         <item>5</item>
+    </string-array>
+    <string-array name="night_mode_entries">
+        <item>Off</item>
+        <item>On</item>
+        <item>On a timer (every day)</item>
+    </string-array>
+    <string-array name="night_mode_values" translatable="false">
+        <item>off</item>
+        <item>on</item>
+        <item>schedule</item>
     </string-array>
 </resources>

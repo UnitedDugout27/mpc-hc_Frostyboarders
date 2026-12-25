@@ -167,6 +167,29 @@
             app:summary="For every video." />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="Night filter" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="night_mode" app:title="Night filter" app:iconSpaceReserved="false"
+            app:defaultValue="off" app:entries="@array/night_mode_entries" app:entryValues="@array/night_mode_values"
+            app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference
+            app:key="night_warmth" app:title="Amber strength (%)" app:iconSpaceReserved="false"
+            app:summary="0 = no colour change, 100 = deep amber."
+            android:defaultValue="60" app:min="0" android:max="100" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <SeekBarPreference
+            app:key="night_brightness" app:title="Brightness (%)" app:iconSpaceReserved="false"
+            app:summary="How bright the picture, borders, subtitles and controls are, against normal."
+            android:defaultValue="70" app:min="5" android:max="100" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <EditTextPreference
+            app:key="night_start" app:title="Timer: turns on at" app:iconSpaceReserved="false"
+            app:defaultValue="21:00" app:useSimpleSummaryProvider="true"
+            app:dialogMessage="24-hour time, for example 21:00 for 9 p.m." />
+        <EditTextPreference
+            app:key="night_end" app:title="Timer: turns off at" app:iconSpaceReserved="false"
+            app:defaultValue="08:00" app:useSimpleSummaryProvider="true"
+            app:dialogMessage="24-hour time, for example 08:00 for 8 a.m." />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="Subtitles and audio" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             app:key="subs_default" app:defaultValue="true" app:iconSpaceReserved="false"
