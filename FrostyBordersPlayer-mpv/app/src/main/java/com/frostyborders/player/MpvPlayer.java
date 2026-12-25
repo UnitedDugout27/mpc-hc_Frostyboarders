@@ -208,6 +208,14 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     @Override
     protected ListenableFuture<?> handlePrepare() {
         if (mpv == null || item == null || item.localConfiguration == null) return Futures.immediateVoidFuture();
+        if (!surfaceAttached) {
+            // Open the file only once mpv has its surface, like a restart does: opening first and
+            // adding the surface later is what froze the picture after 2 frames on every first start
+            prepareWaiting = true;
+            state = STATE_BUFFERING;
+            return Futures.immediateVoidFuture();
+        }
+        prepareWaiting = false;
         error = null;
         String target = mpvTarget(item.localConfiguration.uri);
         if (target == null) {
@@ -266,15 +274,18 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     protected ListenableFuture<?> handleSetVideoOutput(Object videoOutput) {
         if (mpv != null && videoOutput instanceof Surface) {
             mpv.attachSurface((Surface) videoOutput);
+            surfaceAttached = true;
             // A size for mpv's video output from the start (the video's own size follows when known)
             mpv.setPropertyString("android-surface-size", videoSize.width > 0
                     ? videoSize.width + "x" + videoSize.height : "1920x1080");
             mpv.setOptionString("force-window", "yes");
             mpv.setPropertyString("vo", OUT_DIRECT.equals(output) ? "mediacodec_embed" : "gpu");
             applySurfaceSize();
+            if (prepareWaiting) { handlePrepare(); invalidateState(); }
         }
         return Futures.immediateVoidFuture();
     }
+    private boolean surfaceAttached, prepareWaiting;
 
     @Override
     protected ListenableFuture<?> handleClearVideoOutput(@Nullable Object videoOutput) {
@@ -282,6 +293,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
             mpv.setPropertyString("vo", "null");
             mpv.setOptionString("force-window", "no");
             mpv.detachSurface();
+            surfaceAttached = false;
         }
         return Futures.immediateVoidFuture();
     }
