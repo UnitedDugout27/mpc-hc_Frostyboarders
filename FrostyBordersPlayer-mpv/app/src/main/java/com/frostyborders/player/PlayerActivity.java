@@ -117,6 +117,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private boolean swallowConfirm;         // a tap already used by the streak
 
     private View videoZone;                 // the video as a stop for the remote (OK, left/right)
+    private String lastBarButton;           // bottom-bar button the remote was last on (down returns there)
     private android.widget.ImageView zoneIcon;   // play/pause in the middle while it has focus
 
     /** The icon shows what OK will do: pause while playing, play while paused. */
@@ -519,6 +520,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             b.setOnClickListener(v -> { onBarButton(id); showControlsForAWhile(); });
             b.setId(View.generateViewId());
             b.setNextFocusUpId(R.id.video_zone);       // up from the bottom bar: back to the video
+            b.setOnFocusChangeListener((v, has) -> { if (has) lastBarButton = id; });  // remembered for "down"
             buttonRow.addView(b);
             buttons.put(id, b);
         }
@@ -1185,6 +1187,15 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                     seekBy(-settings.seekStep * 1000L); showControlsForAWhile(); return true;
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
                     seekBy(settings.seekStep * 1000L); showControlsForAWhile(); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: {   // back to the bottom-bar button last used
+                    Button b = lastBarButton == null ? null : buttons.get(lastBarButton);
+                    if (b != null && b.isEnabled() && b.getVisibility() == View.VISIBLE) {
+                        if (e.getAction() == KeyEvent.ACTION_DOWN) { b.requestFocus(); showControlsForAWhile(); }
+                        return true;
+                    }
+                    showControlsForAWhile();
+                    break;
+                }
                 default:
                     if (k != KeyEvent.KEYCODE_BACK) showControlsForAWhile();
                     break;
