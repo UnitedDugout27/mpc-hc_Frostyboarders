@@ -108,6 +108,11 @@
             app:defaultValue="file" app:entries="@array/bars_mode_entries" app:entryValues="@array/bars_mode_values"
             app:useSimpleSummaryProvider="true" />
         <SeekBarPreference
+            app:key="bars_scene_wait" app:title="Scene by scene: wait before cropping (seconds)" app:iconSpaceReserved="false"
+            app:summary="A new or bigger black bar must stay this long before it's cropped. Picture showing in the crop still uncrops within half a second."
+            app:dependency="bars_detect"
+            android:defaultValue="5" app:min="0" android:max="15" app:showSeekBarValue="true" />
+        <SeekBarPreference
             app:key="bars_samples" app:title="Frames checked (whole video)" app:iconSpaceReserved="false"
             app:dependency="bars_detect"
             android:defaultValue="12" app:min="4" android:max="32" app:showSeekBarValue="true" />

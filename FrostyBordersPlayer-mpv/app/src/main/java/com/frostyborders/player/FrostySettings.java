@@ -29,6 +29,7 @@ public final class FrostySettings {
     public boolean barsDetect = true;
     public boolean barsScene = false;  // false: one crop for the whole video; true: scene by scene
     public int barsSamples = 12;
+    public int barsSceneWait = 5;      // scene by scene: seconds a bigger bar must last before it's cropped
     public int barsDarkness = 40;      // video level (16 = black), like BB_DARKNESS
     public int barsCoverage = 50;      // %, like BB_COVERAGE
     public int seekStep = 10;          // seconds, remote/keyboard left/right
@@ -72,6 +73,7 @@ public final class FrostySettings {
         s.barsScene = "scene".equals(p.getString("bars_mode", "file"));
         s.barsSamples = p.getInt("bars_samples", s.barsSamples);
         s.barsDarkness = p.getInt("bars_darkness", s.barsDarkness);
+        s.barsSceneWait = p.getInt("bars_scene_wait", s.barsSceneWait);
         s.barsCoverage = p.getInt("bars_coverage", s.barsCoverage);
         s.seekStep = p.getInt("seek_step", s.seekStep);
         s.resume = p.getBoolean("resume", s.resume);

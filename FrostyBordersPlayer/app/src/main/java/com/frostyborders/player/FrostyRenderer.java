@@ -190,7 +190,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         if (now < nextProbe) return;
         nextProbe = now + 200;
         int[] side = probeSides(s);
-        if (side != null && follower.add(side, PROBE, PROBE)) {
+        if (side != null && follower.add(side, PROBE, PROBE, SystemClock.uptimeMillis(), s.barsSceneWait * 1000L)) {
             bars = follower.bars();
             resetTemporal = true;
         }
