@@ -10,9 +10,10 @@ import java.util.List;
 
 /** Remembers where each video was left, and its bookmarks. Kept on the device in app storage. */
 final class PlaybackMemory {
-    private final SharedPreferences positions, bookmarks;
+    private final SharedPreferences positions, bookmarks, recent;
 
     PlaybackMemory(Context ctx) {
+        recent = ctx.getSharedPreferences("recent", Context.MODE_PRIVATE);
         positions = ctx.getSharedPreferences("positions", Context.MODE_PRIVATE);
         bookmarks = ctx.getSharedPreferences("bookmarks", Context.MODE_PRIVATE);
     }
@@ -64,6 +65,29 @@ final class PlaybackMemory {
         if (sb.length() == 0) bookmarks.edit().remove(key(u)).apply();
         else bookmarks.edit().putString(key(u), sb.toString()).apply();
     }
+
+    // ---- The most recent file and the list it was played from (main screen: Continue playing) ----
+
+    void setRecent(List<Uri> playlist, int index, String name) {
+        if (playlist == null || playlist.isEmpty()) return;
+        int from = Math.max(0, Math.min(index - 1500, playlist.size() - 3000)), to = Math.min(playlist.size(), from + 3000);
+        StringBuilder sb = new StringBuilder();
+        for (int i = from; i < to; i++) { if (sb.length() > 0) sb.append('\n'); sb.append(playlist.get(i)); }
+        recent.edit().putString("list", sb.toString()).putInt("index", index - from)
+                .putString("name", name == null ? "" : name).apply();
+    }
+
+    /** The list the most recent file was played from (empty if none). */
+    ArrayList<Uri> recentPlaylist() {
+        ArrayList<Uri> out = new ArrayList<>();
+        String s = recent.getString("list", "");
+        if (s.isEmpty()) return out;
+        for (String u : s.split("\n")) if (!u.isEmpty()) out.add(Uri.parse(u));
+        return out;
+    }
+
+    int recentIndex() { return recent.getInt("index", 0); }
+    String recentName() { return recent.getString("name", ""); }
 
     void clearAll() {
         positions.edit().clear().apply();

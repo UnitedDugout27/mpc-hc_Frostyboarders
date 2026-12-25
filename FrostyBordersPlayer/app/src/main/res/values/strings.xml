@@ -160,4 +160,8 @@
     <string-array name="sub_font_values" translatable="false"><item>sans</item><item>serif</item><item>mono</item><item>condensed</item><item>casual</item><item>cursive</item><item>smallcaps</item></string-array>
     <string-array name="sub_edge_entries"><item>Outline</item><item>Drop shadow</item><item>Dark box behind</item><item>None</item></string-array>
     <string-array name="sub_edge_values" translatable="false"><item>outline</item><item>shadow</item><item>box</item><item>none</item></string-array>
+    <string-array name="folder_view_entries"><item>List</item><item>Compact list</item><item>Large text</item><item>Grid</item></string-array>
+    <string-array name="folder_view_values" translatable="false"><item>list</item><item>compact</item><item>large</item><item>grid</item></string-array>
+    <string-array name="folder_sort_entries"><item>Name (A to Z)</item><item>Name (Z to A)</item><item>Newest first</item><item>Oldest first</item></string-array>
+    <string-array name="folder_sort_values" translatable="false"><item>name</item><item>name_desc</item><item>newest</item><item>oldest</item></string-array>
 </resources>

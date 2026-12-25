@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grid: the remote's highlight, drawn over the tile -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#228FB8FF" />
+    <stroke android:width="3dp" android:color="#8FB8FF" />
+    <corners android:radius="8dp" />
+</shape>

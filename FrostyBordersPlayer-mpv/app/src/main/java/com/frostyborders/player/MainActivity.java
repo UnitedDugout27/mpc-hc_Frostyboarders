@@ -13,7 +13,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.AbsListView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.GridView;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -61,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
     private static final class Entry {
         final int kind; final String name; final String path; final Uri uri; final String docId; final long dur;
         int count;
+        long date;           // last changed, ms (for sorting by date)
         Entry(int kind, String name, String path, Uri uri, String docId, long dur) {
             this.kind = kind; this.name = name; this.path = path; this.uri = uri; this.docId = docId; this.dur = dur;
         }
@@ -77,8 +83,10 @@ public class MainActivity extends AppCompatActivity {
 
     /** A video from Android's media index. */
     private static final class Video {
-        final String path; final String name; final Uri uri; final long dur;
-        Video(String path, String name, Uri uri, long dur) { this.path = path; this.name = name; this.uri = uri; this.dur = dur; }
+        final String path; final String name; final Uri uri; final long dur; final long date;
+        Video(String path, String name, Uri uri, long dur, long date) {
+            this.path = path; this.name = name; this.uri = uri; this.dur = dur; this.date = date;
+        }
     }
 
     private final List<Entry> entries = new ArrayList<>();
@@ -87,12 +95,18 @@ public class MainActivity extends AppCompatActivity {
     private boolean havePermission;
     private ArrayAdapter<String> adapter;
     private TextView where, status;
-    private ListView list;
+    private AbsListView list;             // the list or the grid, per Folder view
+    private ListView listView;
+    private GridView gridView;
+    private Button continueButton;
+    private String viewMode = "list", sortMode = "name";
+    private boolean showDetails = true;
+    private SharedPreferences prefs;
     private PlaybackMemory memory;
     private SharedPreferences browserPrefs;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private int generation;
-    private boolean firstShow = true;
+    private boolean firstShow = true, firstLaunch = true;
 
     private final ActivityResultLauncher<String> askPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -102,7 +116,12 @@ public class MainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String[]> openDocument =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-                if (uri != null) { ArrayList<Uri> one = new ArrayList<>(); one.add(uri); play(one, 0); }
+                if (uri != null) {
+                    try {   // so Continue playing can open it again later
+                        getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception ignored) { }
+                    ArrayList<Uri> one = new ArrayList<>(); one.add(uri); play(one, 0);
+                }
             });
 
     private final ActivityResultLauncher<Uri> pickTree =
@@ -119,19 +138,25 @@ public class MainActivity extends AppCompatActivity {
         browserPrefs = getSharedPreferences("browser", MODE_PRIVATE);
         where = findViewById(R.id.where);
         status = findViewById(R.id.status);
-        list = findViewById(R.id.list);
-        adapter = new ArrayAdapter<>(this, R.layout.item_video, R.id.name, new ArrayList<>());
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) -> {
-            if (position < entries.size()) open(entries.get(position));
-        });
-        list.setOnItemLongClickListener((parent, view, position, id) -> {
-            if (position < entries.size() && loc.kind == L_HOME && entries.get(position).kind == K_TREE) {
-                confirmRemoveTree(entries.get(position));
-                return true;
-            }
-            return false;
-        });
+        prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        listView = findViewById(R.id.list);
+        gridView = findViewById(R.id.grid);
+        for (AbsListView v : new AbsListView[]{listView, gridView}) {
+            v.setOnItemClickListener((parent, view, position, id) -> {
+                if (position < entries.size()) open(entries.get(position));
+            });
+            v.setOnItemLongClickListener((parent, view, position, id) -> {
+                if (position < entries.size() && loc.kind == L_HOME && entries.get(position).kind == K_TREE) {
+                    confirmRemoveTree(entries.get(position));
+                    return true;
+                }
+                return false;
+            });
+        }
+        applyViewMode(true);
+        continueButton = findViewById(R.id.continue_button);
+        continueButton.setOnClickListener(v -> continueRecent());
+        findViewById(R.id.view_options).setOnClickListener(v -> showViewOptions());
         findViewById(R.id.open).setOnClickListener(v -> openFile());
         findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
 
@@ -158,7 +183,117 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (applyViewMode(false)) firstShow = true;   // Settings may have changed the Folder view
+        updateContinue();
         refresh();      // picks up new files and updated "resume" marks
+    }
+
+    // ---- Continue playing most recent file -------------------------------------------------------
+
+    private void updateContinue() {
+        ArrayList<Uri> pl = memory.recentPlaylist();
+        if (pl.isEmpty()) { continueButton.setVisibility(View.GONE); return; }
+        int i = Math.max(0, Math.min(memory.recentIndex(), pl.size() - 1));
+        long pos = memory.position(pl.get(i));
+        String name = memory.recentName();
+        continueButton.setText("▶  Continue playing most recent file\n" + name + (pos > 0 ? "   (from " + fmt(pos) + ")" : ""));
+        continueButton.setVisibility(View.VISIBLE);
+    }
+
+    private void continueRecent() {
+        ArrayList<Uri> pl = memory.recentPlaylist();
+        if (pl.isEmpty()) return;
+        play(pl, Math.max(0, Math.min(memory.recentIndex(), pl.size() - 1)));
+    }
+
+    // ---- Folder view: list, compact list, large text or grid; sort; details ----------------------
+
+    /** Reads the Folder view settings and switches list/grid. True if anything changed. */
+    private boolean applyViewMode(boolean force) {
+        String v = prefs.getString("folder_view", "list"), so = prefs.getString("folder_sort", "name");
+        boolean d = prefs.getBoolean("folder_details", true);
+        if (!force && v.equals(viewMode) && so.equals(sortMode) && d == showDetails) return false;
+        int keep = list != null ? list.getFirstVisiblePosition() : 0;
+        viewMode = v; sortMode = so; showDetails = d;
+        boolean grid = "grid".equals(v);
+        int item = grid ? R.layout.item_grid : "compact".equals(v) ? R.layout.item_video_compact
+                : "large".equals(v) ? R.layout.item_video_large : R.layout.item_video;
+        adapter = new ArrayAdapter<>(this, item, R.id.name, new ArrayList<>());
+        listView.setVisibility(grid ? View.GONE : View.VISIBLE);
+        gridView.setVisibility(grid ? View.VISIBLE : View.GONE);
+        list = grid ? gridView : listView;
+        if (grid) gridView.setAdapter(adapter); else listView.setAdapter(adapter);
+        loc.scroll = keep;
+        return true;
+    }
+
+    private static final String[] VIEW_VALUES = {"list", "compact", "large", "grid"};
+    private static final String[] VIEW_NAMES = {"List", "Compact list", "Large text", "Grid"};
+    private static final String[] SORT_VALUES = {"name", "name_desc", "newest", "oldest"};
+    private static final String[] SORT_NAMES = {"Name (A to Z)", "Name (Z to A)", "Newest first", "Oldest first"};
+
+    private void showViewOptions() {
+        String[] items = {
+                "Layout:  " + VIEW_NAMES[Math.max(0, Arrays.asList(VIEW_VALUES).indexOf(viewMode))],
+                "Sort:  " + SORT_NAMES[Math.max(0, Arrays.asList(SORT_VALUES).indexOf(sortMode))],
+                "Details (length, resume point, counts):  " + (showDetails ? "On" : "Off")};
+        new AlertDialog.Builder(this).setTitle("Folder view").setItems(items, (d, which) -> {
+            if (which == 0) pick("Layout", VIEW_NAMES, VIEW_VALUES, "folder_view", viewMode);
+            else if (which == 1) pick("Sort", SORT_NAMES, SORT_VALUES, "folder_sort", sortMode);
+            else { prefs.edit().putBoolean("folder_details", !showDetails).apply(); applyViewMode(false); refresh(); }
+        }).show();
+    }
+
+    private void pick(String title, String[] names, String[] values, String key, String current) {
+        new AlertDialog.Builder(this).setTitle(title)
+                .setSingleChoiceItems(names, Math.max(0, Arrays.asList(values).indexOf(current)), (d, which) -> {
+                    prefs.edit().putString(key, values[which]).apply();
+                    d.dismiss();
+                    firstShow = true;
+                    applyViewMode(false);
+                    refresh();
+                }).show();
+    }
+
+    private Comparator<Entry> order() {
+        switch (sortMode) {
+            case "name_desc": return (a, b) -> natural(b.name, a.name);
+            case "newest": return (a, b) -> a.date != b.date ? Long.compare(b.date, a.date) : natural(a.name, b.name);
+            case "oldest": return (a, b) -> a.date != b.date ? Long.compare(a.date, b.date) : natural(a.name, b.name);
+            default: return BY_NAME;
+        }
+    }
+
+    // ---- Page up / page down: left and right (or Page/Channel up-down) jump a screenful ----------
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN && list != null && list.hasFocus() && list.getCount() > 0) {
+            int k = e.getKeyCode(), dir = 0;
+            boolean grid = list == gridView;
+            if (k == KeyEvent.KEYCODE_PAGE_DOWN || k == KeyEvent.KEYCODE_CHANNEL_DOWN
+                    || k == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || (!grid && k == KeyEvent.KEYCODE_DPAD_RIGHT)) dir = 1;
+            if (k == KeyEvent.KEYCODE_PAGE_UP || k == KeyEvent.KEYCODE_CHANNEL_UP
+                    || k == KeyEvent.KEYCODE_MEDIA_REWIND || (!grid && k == KeyEvent.KEYCODE_DPAD_LEFT)) dir = -1;
+            if (dir != 0) { page(dir); return true; }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    private void page(int dir) {
+        int first = list.getFirstVisiblePosition(), last = list.getLastVisiblePosition();
+        int step = Math.max(1, last - first);
+        if (list == gridView) step = Math.max(gridView.getNumColumns(), (step + 1) / gridView.getNumColumns() * gridView.getNumColumns());
+        int cur = list.getSelectedItemPosition();
+        if (cur < 0) cur = first;
+        int target = Math.max(0, Math.min(list.getCount() - 1, cur + dir * step));
+        if (target == cur) return;
+        if (list == listView) {
+            View sel = listView.getSelectedView();
+            listView.setSelectionFromTop(target, sel != null ? sel.getTop() : 0);   // same spot on screen
+        } else {
+            gridView.setSelection(target);
+        }
     }
 
     @Override
@@ -355,25 +490,33 @@ public class MainActivity extends AppCompatActivity {
                 + (videos > 0 || folders == 0 ? count(videos, "video") : ""));
 
         list.setSelection(Math.min(l.scroll, Math.max(0, rows.size() - 1)));
-        if (firstShow || !list.hasFocus()) list.requestFocus();
+        if (firstLaunch && continueButton.getVisibility() == View.VISIBLE)
+            continueButton.requestFocus();      // just opened: Continue is one press away      // just opened: Continue is one press away
+        else if (firstShow || (!list.hasFocus() && !continueButton.hasFocus())) list.requestFocus();
         firstShow = false;
+        firstLaunch = false;
     }
 
     private String rowText(Loc l, Entry e) {
+        String icon, name, meta = "";
         switch (e.kind) {
-            case K_FOLDER: return "📁  " + e.name + (e.count > 0 ? "   (" + e.count + ")" : "");
-            case K_TREE: return (l.kind == L_HOME ? "📂  " : "📁  ") + e.name;
-            case K_ALL: return "🎞  All videos   (" + e.count + ")";
-            case K_ADD_TREE: return "➕  Add a folder (USB drive, SD card, …)";
+            case K_FOLDER: icon = "📁"; name = e.name; if (e.count > 0) meta = "(" + e.count + ")"; break;
+            case K_TREE: icon = l.kind == L_HOME ? "📂" : "📁"; name = e.name; break;
+            case K_ALL: icon = "🎞"; name = "All videos"; meta = "(" + e.count + ")"; break;
+            case K_ADD_TREE: icon = "➕"; name = "Add a folder (USB drive, SD card, …)"; break;
             default: {
-                StringBuilder sb = new StringBuilder("🎬  ").append(e.name);
-                if (e.dur > 0) sb.append("   ").append(fmt(e.dur));
+                icon = "🎬"; name = e.name;
+                StringBuilder sb = new StringBuilder();
+                if (e.dur > 0) sb.append(fmt(e.dur));
                 long pos = memory.position(e.uri);
-                if (pos > 0) sb.append("   ▶ ").append(fmt(pos));
-                if (!memory.bookmarks(e.uri).isEmpty()) sb.append("   🔖");
-                return sb.toString();
+                if (pos > 0) sb.append(sb.length() > 0 ? "   " : "").append("▶ ").append(fmt(pos));
+                if (!memory.bookmarks(e.uri).isEmpty()) sb.append(sb.length() > 0 ? "   " : "").append("🔖");
+                meta = sb.toString();
             }
         }
+        if (!showDetails && e.kind != K_ALL) meta = "";
+        if ("grid".equals(viewMode)) return icon + "\n" + name + (meta.isEmpty() ? "" : "\n" + meta);
+        return icon + "  " + name + (meta.isEmpty() ? "" : "   " + meta);
     }
 
     private List<Entry> build(Loc l, boolean perm) {
@@ -383,7 +526,7 @@ public class MainActivity extends AppCompatActivity {
                 List<Video> vids = perm ? queryDevice() : new ArrayList<>();
                 Map<String, Integer> roots = new TreeMap<>();
                 for (Video v : vids) {
-                    String r = rootOf(v.path);
+                    String r = rootOf(v.path);   // (storage list keeps its own order)
                     Integer n = roots.get(r);
                     roots.put(r, n == null ? 1 : n + 1);
                 }
@@ -405,7 +548,12 @@ public class MainActivity extends AppCompatActivity {
                 break;
             }
             case L_ALL: {
-                for (Video v : queryDevice()) out.add(new Entry(K_VIDEO, v.name, v.path, v.uri, null, v.dur));
+                for (Video v : queryDevice()) {
+                    Entry e = new Entry(K_VIDEO, v.name, v.path, v.uri, null, v.dur);
+                    e.date = v.date;
+                    out.add(e);
+                }
+                if (!"newest".equals(sortMode)) out.sort(order());   // the index already gives newest first
                 break;
             }
             case L_PATH: {
@@ -417,7 +565,9 @@ public class MainActivity extends AppCompatActivity {
                     String rest = v.path.substring(prefix.length());
                     int slash = rest.indexOf('/');
                     if (slash < 0) {
-                        videos.add(new Entry(K_VIDEO, v.name, v.path, v.uri, null, v.dur));
+                        Entry e = new Entry(K_VIDEO, v.name, v.path, v.uri, null, v.dur);
+                        e.date = v.date;
+                        videos.add(e);
                     } else {
                         String name = rest.substring(0, slash);
                         Entry f = folders.get(name);
@@ -426,11 +576,12 @@ public class MainActivity extends AppCompatActivity {
                             folders.put(name, f);
                         }
                         f.count++;
+                        f.date = Math.max(f.date, v.date);     // a folder's date: its newest video
                     }
                 }
                 List<Entry> fl = new ArrayList<>(folders.values());
-                fl.sort(BY_NAME);
-                videos.sort(BY_NAME);
+                fl.sort(order());
+                videos.sort(order());
                 out.addAll(fl);
                 out.addAll(videos);
                 break;
@@ -441,21 +592,25 @@ public class MainActivity extends AppCompatActivity {
                 try (Cursor c = getContentResolver().query(children, new String[]{
                         DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                         DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+                        DocumentsContract.Document.COLUMN_MIME_TYPE,
+                        DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
                     if (c == null) throw new IllegalStateException("no cursor");
                     while (c.moveToNext()) {
                         String id = c.getString(0), name = c.getString(1), mime = c.getString(2);
+                        long date = c.isNull(3) ? 0 : c.getLong(3);
                         if (name == null || name.startsWith(".")) continue;
+                        Entry e = null;
                         if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-                            fl.add(new Entry(K_TREE, name, null, l.tree, id, 0));
+                            fl.add(e = new Entry(K_TREE, name, null, l.tree, id, 0));
                         } else if (isVideo(name, mime)) {
-                            videos.add(new Entry(K_VIDEO, name, null,
+                            videos.add(e = new Entry(K_VIDEO, name, null,
                                     DocumentsContract.buildDocumentUriUsingTree(l.tree, id), null, 0));
                         }
+                        if (e != null) e.date = date;
                     }
                 }
-                fl.sort(BY_NAME);
-                videos.sort(BY_NAME);
+                fl.sort(order());
+                videos.sort(order());
                 out.addAll(fl);
                 out.addAll(videos);
                 break;
@@ -469,7 +624,7 @@ public class MainActivity extends AppCompatActivity {
     private List<Video> queryDevice() {
         List<Video> out = new ArrayList<>();
         String[] cols = {MediaStore.Video.Media._ID, MediaStore.Video.Media.DISPLAY_NAME,
-                MediaStore.Video.Media.DURATION, MediaStore.Video.Media.DATA};
+                MediaStore.Video.Media.DURATION, MediaStore.Video.Media.DATA, MediaStore.Video.Media.DATE_MODIFIED};
         try (Cursor c = getContentResolver().query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cols, null, null,
                 MediaStore.Video.Media.DATE_ADDED + " DESC")) {
             if (c == null) return out;
@@ -480,7 +635,8 @@ public class MainActivity extends AppCompatActivity {
                 String path = c.getString(3);
                 if (path == null) continue;
                 if (name == null) name = path.substring(path.lastIndexOf('/') + 1);
-                out.add(new Video(path, name, ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id), dur));
+                long date = c.isNull(4) ? 0 : c.getLong(4) * 1000L;
+                out.add(new Video(path, name, ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id), dur, date));
             }
         } catch (Exception ignored) { }
         return out;

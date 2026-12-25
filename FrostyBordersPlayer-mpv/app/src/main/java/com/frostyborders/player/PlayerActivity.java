@@ -133,6 +133,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             updateProgress();
+            checkControlsAndEnd();
             applyNight();                         // also starts/stops the schedule on time
             long now = System.currentTimeMillis();
             if (now - lastSave > 10000 && player != null && player.isPlaying()) { savePosition(); lastSave = now; }
@@ -376,7 +377,10 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             @Override public void onIsPlayingChanged(boolean playing) {
                 playButton.setText(playing ? R.string.pause : R.string.play);
                 updateZoneIcon();
-                if (playing) showControlsForAWhile(); else setControlsVisible(true);
+                // Paused by you: controls stay up. Not playing only while a file loads (next file,
+                // buffering): leave the hide timer running so the controls still go away
+                if (playing) showControlsForAWhile();
+                else if (player == null || !player.getPlayWhenReady()) setControlsVisible(true);
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_READY) scheduleVideoCheck();
@@ -453,6 +457,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         stallRestarts = 0;
         String name = displayName(uri);
         titleText.setText(playlist.size() > 1 ? name + "   (" + (index + 1) + "/" + playlist.size() + ")" : name);
+        memory.setRecent(playlist, index, name);   // main screen: Continue playing most recent file
         long start = settings.resume ? memory.position(uri) : 0;
         renderer.setBars(null);
         lastTracks = Tracks.EMPTY;
@@ -1184,6 +1189,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     private void setControlsVisible(boolean visible) {
         handler.removeCallbacks(hideControls);
+        if (!visible) hideAt = 0;
         boolean wasVisible = controls.getVisibility() == View.VISIBLE;
         controls.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (visible && !wasVisible) videoZone.requestFocus();      // the remote starts on the video
@@ -1192,8 +1198,34 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     private void showControlsForAWhile() {
         setControlsVisible(true);
+        hideAt = android.os.SystemClock.uptimeMillis() + 4000;
         if (player != null && player.isPlaying() && !userSeeking) handler.postDelayed(hideControls, 4000);
     }
+    private long hideAt;              // when the controls should go once the video plays (0 = keep them)
+
+    /** Every half second: hide the controls when due, and move on from a video stuck at its end. */
+    private void checkControlsAndEnd() {
+        if (player == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (hideAt > 0 && now >= hideAt && controls.getVisibility() == View.VISIBLE
+                && player.isPlaying() && !userSeeking) setControlsVisible(false);
+        // Some files never say they've ended (odd timestamps): at the last second, not moving for
+        // 3 seconds, while it should be playing -> treat it as finished
+        long dur = player.getDuration(), pos = player.getCurrentPosition();
+        boolean atEnd = dur > 0 && dur != C.TIME_UNSET && pos >= dur - 1500
+                && player.getPlayWhenReady() && player.getPlaybackState() != Player.STATE_ENDED;
+        if (atEnd && pos == endPos) {
+            if (now - endSince > 3000) {
+                endSince = Long.MAX_VALUE / 2;
+                memory.clearPosition(uri);
+                if (settings.autoNext && index + 1 < playlist.size()) playIndex(index + 1);
+            }
+        } else {
+            endPos = atEnd ? pos : -1;
+            endSince = now;
+        }
+    }
+    private long endPos = -1, endSince;
 
     private void updateProgress() {
         if (player == null) return;

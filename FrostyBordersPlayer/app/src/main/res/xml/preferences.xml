@@ -167,6 +167,20 @@
             app:summary="For every video." />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="Folder view" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="folder_view" app:title="Layout" app:iconSpaceReserved="false"
+            app:defaultValue="list" app:entries="@array/folder_view_entries" app:entryValues="@array/folder_view_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="folder_sort" app:title="Sort" app:iconSpaceReserved="false"
+            app:defaultValue="name" app:entries="@array/folder_sort_entries" app:entryValues="@array/folder_sort_values"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:key="folder_details" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Show details" app:summary="Video length, where you left off, bookmarks and folder counts" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="Subtitle look" app:iconSpaceReserved="false">
         <ListPreference
             app:key="sub_position" app:title="Position" app:iconSpaceReserved="false"
