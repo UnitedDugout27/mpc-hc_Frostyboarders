@@ -52,6 +52,7 @@
         <item>Audio track (pick from a list)</item>
         <item>Downscale (cycles Off, 1080p, 720p, 540p, 480p)</item>
         <item>Subtitles (pick a track or off)</item>
+        <item>mpv video output (test: GPU no wait, GPU, Hardware direct)</item>
     </string-array>
     <string-array name="bar_button_values" translatable="false">
         <item>prev</item>
@@ -75,6 +76,7 @@
         <item>audio</item>
         <item>downscale</item>
         <item>subs</item>
+        <item>mpvout</item>
     </string-array>
     <string-array name="bar_button_defaults" translatable="false">
         <item>prev</item>
@@ -87,6 +89,7 @@
         <item>feather</item>
         <item>side_crop</item>
         <item>tb_crop</item>
+        <item>mpvout</item>
     </string-array>
 
     <string-array name="bars_mode_entries">

@@ -69,8 +69,15 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     private int maxLines = 1080;         // the picture mpv draws is at most this tall (Downscale / cap)
     private int videoW, videoH;          // the video's display size, from mpv
 
-    MpvPlayer(Context context) {
+    /** How mpv hands pictures to the app (Settings > mpv video output); test which one works. */
+    static final String OUT_GPU = "gpu", OUT_GPU_NOSYNC = "gpu-nosync", OUT_DIRECT = "direct";
+    private final String output;
+
+    MpvPlayer(Context context) { this(context, OUT_GPU_NOSYNC); }
+
+    MpvPlayer(Context context, String output) {
         super(Looper.getMainLooper());
+        this.output = output;
         this.context = context.getApplicationContext();
         mpv = MPVLib.create(this.context);
         if (mpv == null) {
@@ -96,6 +103,17 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         mpv.setOptionString("tls-verify", "no");
         mpv.setOptionString("demuxer-max-bytes", "64MiB");
         mpv.setOptionString("demuxer-max-back-bytes", "32MiB");
+        if (OUT_GPU_NOSYNC.equals(output)) {
+            // Don't wait for the screen: this Surface feeds the app's renderer, not a display, so
+            // waiting for it to "show" a picture (vsync, frames in flight) can stall mpv for good
+            mpv.setOptionString("opengl-swapinterval", "0");
+            mpv.setOptionString("swapchain-depth", "1");
+            mpv.setOptionString("video-sync", "audio");
+        } else if (OUT_DIRECT.equals(output)) {
+            // The device's hardware decoder draws straight into the Surface (no subtitles drawn)
+            mpv.setOptionString("hwdec", "mediacodec");
+            mpv.setOptionString("vo", "mediacodec_embed");
+        }
         mpv.init();
         mpv.addObserver(this);
         mpv.addLogObserver(this);
@@ -252,7 +270,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
             mpv.setPropertyString("android-surface-size", videoSize.width > 0
                     ? videoSize.width + "x" + videoSize.height : "1920x1080");
             mpv.setOptionString("force-window", "yes");
-            mpv.setPropertyString("vo", "gpu");
+            mpv.setPropertyString("vo", OUT_DIRECT.equals(output) ? "mediacodec_embed" : "gpu");
             applySurfaceSize();
         }
         return Futures.immediateVoidFuture();
@@ -422,7 +440,12 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         String codec = mpv.getPropertyString("video-codec");
         String last;
         synchronized (problems) { last = problems.isEmpty() ? "" : problems.peekLast(); }
-        return "vo " + vo + " · hwdec " + hw + " · " + codec + " · mpv size " + videoW + "x" + videoH
+        String extra = " · out " + output + " · time " + mpv.getPropertyString("time-pos")
+                + " · idle " + mpv.getPropertyString("core-idle") + " · cache-wait " + mpv.getPropertyString("paused-for-cache")
+                + " · drops " + mpv.getPropertyString("frame-drop-count") + "/" + mpv.getPropertyString("decoder-frame-drop-count")
+                + " · late " + mpv.getPropertyString("vo-delayed-frame-count");
+        if (codec == null) codec = mpv.getPropertyString("current-tracks/video/codec");
+        return "vo " + vo + " · hwdec " + hw + " · " + codec + " · mpv size " + videoW + "x" + videoH + extra
                 + (last.isEmpty() ? "" : "\nlast: " + last);
     }
 

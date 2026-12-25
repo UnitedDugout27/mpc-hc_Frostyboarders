@@ -38,6 +38,7 @@ public final class FrostySettings {
     public boolean tapPlayPause = true; // tap = play/pause (long-press = controls); false swaps them
     public boolean gestures = true;    // swipe volume / drag seek / double-tap skip
     public boolean subsDefault = true; // subtitles on when a video starts
+    public String mpvOutput = MpvPlayer.OUT_GPU_NOSYNC;
     public int doubleTapStep = 10;     // seconds
     public int swipeSeekRange = 90;    // seconds for a drag across the whole screen
     public int downscale = 0;          // 0 = off, else lines (1080, 720, 540, 480)
@@ -79,6 +80,7 @@ public final class FrostySettings {
         s.tapPlayPause = !"controls".equals(p.getString("tap_action", "play_pause"));
         s.gestures = p.getBoolean("gestures", s.gestures);
         s.subsDefault = p.getBoolean("subs_default", s.subsDefault);
+        s.mpvOutput = p.getString("mpv_output", s.mpvOutput);
         s.doubleTapStep = p.getInt("double_tap_step", s.doubleTapStep);
         s.swipeSeekRange = p.getInt("swipe_seek_range", s.swipeSeekRange);
         s.downscale = parse(p.getString("downscale", "0"));

@@ -68,7 +68,9 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private static final String[] BUTTON_ORDER = {
             "prev", "rew", "fwd", "next", "restart", "bookmark", "bookmarks",
             "frosty", "blur", "feather", "smoothing", "grain", "side_crop", "tb_crop", "bars",
-            "style", "profile", "speed", "audio", "downscale", "subs"};
+            "style", "profile", "speed", "audio", "downscale", "subs", "mpvout"};
+    private static final String[] MPV_OUTPUTS = {MpvPlayer.OUT_GPU_NOSYNC, MpvPlayer.OUT_GPU, MpvPlayer.OUT_DIRECT};
+    private static final String[] MPV_OUTPUT_NAMES = {"GPU, no wait", "GPU", "Hardware direct"};
     private static final int[] DOWNSCALE_STEPS = {0, 1080, 720, 540, 480};
     private static final int[] BLUR_STEPS = {0, 50, 75, 100, 150, 200, 300};           // 0 = the script's own
     private static final String[] STYLE_NAMES = {"Frosty", "Clone", "Clone zoomed", "Gradient", "Plain", "Frosty2"};
@@ -224,7 +226,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     /** mpv: plays (almost) anything; FFmpeg in software where the device has no hardware decoder. */
     private void createPlayer(boolean unused) {
-        player = new MpvPlayer(this);
+        player = new MpvPlayer(this, settings.mpvOutput);
         player.setDownscale(settings.downscale);
         player.addListener(playerListener);
         if (videoSurface != null) player.setVideoSurface(videoSurface);
@@ -476,6 +478,8 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private Set<String> buttonChoice() {
         Set<String> chosen = prefs.getStringSet("bar_buttons", null);
         if (chosen == null) chosen = new HashSet<>(Arrays.asList(getResources().getStringArray(R.array.bar_button_defaults)));
+        chosen = new HashSet<>(chosen);
+        chosen.add("mpvout");                    // test build: the output switch is always in the bar
         return new HashSet<>(chosen);
     }
 
@@ -527,6 +531,8 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         label("speed", "Speed " + speedName(settings.speed), true);
         label("audio", "Audio: " + audioName(), true);
         label("subs", "Subtitles: " + subsName(), true);
+        int oi = java.util.Arrays.asList(MPV_OUTPUTS).indexOf(s.mpvOutput);
+        label("mpvout", "Output: " + MPV_OUTPUT_NAMES[Math.max(0, oi)], true);
         label("downscale", "Downscale: " + (s.downscale > 0 ? s.downscale + "p" : "Off"), true);
     }
 
@@ -577,6 +583,22 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             case "speed": showSpeedDialog(); return;
             case "audio": pickAudio(); return;
             case "subs": pickSubtitles(); return;
+            case "mpvout": {   // test: cycle how mpv hands pictures over, restarting the player
+                int oi = java.util.Arrays.asList(MPV_OUTPUTS).indexOf(s.mpvOutput);
+                String next = MPV_OUTPUTS[(Math.max(0, oi) + 1) % MPV_OUTPUTS.length];
+                prefs.edit().putString("mpv_output", next).apply();
+                settings.mpvOutput = next;
+                long pos = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
+                if (player != null) { player.removeListener(playerListener); player.release(); }
+                createPlayer(false);
+                setSource(pos);
+                player.setPlaybackSpeed(settings.speed / 100f);
+                player.prepare();
+                player.setPlayWhenReady(true);
+                Toast.makeText(this, "mpv output: " + MPV_OUTPUT_NAMES[java.util.Arrays.asList(MPV_OUTPUTS).indexOf(next)],
+                        Toast.LENGTH_SHORT).show();
+                break;
+            }
             case "downscale": {
                 int next = nextInList(DOWNSCALE_STEPS, s.downscale);
                 prefs.edit().putString("downscale", String.valueOf(next)).apply();

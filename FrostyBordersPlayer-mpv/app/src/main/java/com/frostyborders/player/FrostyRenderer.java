@@ -82,7 +82,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private volatile int bufW, bufH;
     private volatile long framesReceived;            // pictures that reached the Surface (mpv check)
     long framesReceived() { return framesReceived; }
-    String sizeInfo() { return videoW + "x" + videoH + " (surface " + bufW + "x" + bufH + ")"; }
+    String sizeInfo() { return videoW + "x" + videoH + " (surface " + bufW + "x" + bufH + ") · draws " + draws + " · taken " + taken; }
+    private volatile long draws, taken;
 
     /** mpv build: told the part of the frame that's shown, so it can keep subtitles inside it. */
     interface CropListener { void onCrop(float u0, float v0, float u1, float v1); }
@@ -258,6 +259,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         int pending;
         synchronized (this) { pending = framesPending; framesPending = 0; }
         boolean newFrame = pending > 0;
+        draws++;
+        taken += pending;
         for (int i = 1; i < pending; i++) surfaceTexture.updateTexImage();
         if (newFrame) {
             surfaceTexture.updateTexImage();
