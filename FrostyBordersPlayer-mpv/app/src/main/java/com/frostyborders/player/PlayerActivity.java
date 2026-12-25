@@ -173,7 +173,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         renderer = new FrostyRenderer(this, glView, this, settings);
         // Subtitles stay inside the part of the picture that's shown (crops and black bars)
         renderer.setCropListener((u0, v0, u1, v1) -> { if (player != null) player.setVisibleArea(u0, v0, u1, v1); });
-        addStatusLine();
+        handler.post(videoWatch);   // (addStatusLine() shows the test status line when debugging)
         glView.setRenderer(renderer);
         glView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
 
@@ -261,7 +261,6 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     // mpv: when playback starts but no picture reaches the Surface, try mpv's direct output once,
     // then say why (mpv's own errors) instead of leaving a black screen with sound
-    private long framesAtReady;
     private boolean videoCheckDone;
     private int stallRestarts;   // per file: 1 = restarted in the same output, 2 = moved to hardware direct
 
@@ -275,35 +274,42 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         player.prepare();
         player.setPlayWhenReady(true);
     }
-    private final Runnable videoCheck = () -> {
-        if (player == null || renderer == null || !player.hasVideoTrack()) return;
-        if (renderer.framesReceived() > framesAtReady) return;          // pictures are arriving
-        if (!player.isPlaying()) { videoCheckDone = false; return; }    // paused: check when it plays
-        if (stallRestarts == 0) {           // picture froze: a fresh mpv in the same output fixes it
-            stallRestarts = 1;
-            restartMpv();
-            return;
+    // Watches the whole time a video plays: if the sound moves on but no new picture arrives for
+    // 3 seconds, start a fresh mpv at the same spot (that's what brings the picture back on the box).
+    // Twice at most per video, then hardware direct for that video.
+    private long watchFrames = -1, watchPos = -1;
+    private int stuckSeconds;
+    private final Runnable videoWatch = new Runnable() {
+        @Override public void run() {
+            handler.postDelayed(this, 1000);
+            if (player == null || renderer == null || !player.isPlaying() || !player.hasVideoTrack()) {
+                stuckSeconds = 0; watchFrames = -1; return;
+            }
+            long frames = renderer.framesReceived(), pos = player.getCurrentPosition();
+            boolean stuck = frames == watchFrames && pos > watchPos + 500;   // sound moving, picture not
+            watchFrames = frames; watchPos = pos;
+            stuckSeconds = stuck ? stuckSeconds + 1 : 0;
+            if (stuckSeconds < 3) return;
+            stuckSeconds = 0; watchFrames = -1;
+            if (stallRestarts < 2) {
+                stallRestarts++;
+                restartMpv();
+            } else if (stallRestarts == 2 && !MpvPlayer.OUT_DIRECT.equals(settings.mpvOutput)) {
+                stallRestarts = 3;
+                String keep = settings.mpvOutput;
+                settings.mpvOutput = MpvPlayer.OUT_DIRECT;
+                restartMpv();
+                settings.mpvOutput = keep;
+                Toast.makeText(PlayerActivity.this, "No picture from mpv. Using the hardware output…", Toast.LENGTH_LONG).show();
+            } else if (stallRestarts == 3) {
+                stallRestarts = 4;
+                String why = player.recentProblems();
+                Toast.makeText(PlayerActivity.this, "mpv isn't sending a picture." + (why.isEmpty() ? "" : "\n" + why), Toast.LENGTH_LONG).show();
+            }
         }
-        if (stallRestarts == 1 && !MpvPlayer.OUT_DIRECT.equals(settings.mpvOutput)) {
-            stallRestarts = 2;              // still frozen: hardware direct, for this video only
-            String keep = settings.mpvOutput;
-            settings.mpvOutput = MpvPlayer.OUT_DIRECT;
-            restartMpv();
-            settings.mpvOutput = keep;
-            Toast.makeText(this, "No picture from mpv's renderer. Using the hardware output…", Toast.LENGTH_LONG).show();
-            return;
-        }
-        String why = player.recentProblems();
-        Toast.makeText(this, "mpv isn't sending a picture." + (why.isEmpty() ? "" : "\n" + why), Toast.LENGTH_LONG).show();
     };
 
-    private void scheduleVideoCheck() {
-        if (videoCheckDone || renderer == null) return;
-        videoCheckDone = true;
-        framesAtReady = renderer.framesReceived();
-        handler.removeCallbacks(videoCheck);
-        handler.postDelayed(videoCheck, 4000);
-    }
+    private void scheduleVideoCheck() { }   // replaced by videoWatch
 
     private void setSource(long positionMs) {
         videoCheckDone = false;
@@ -502,7 +508,6 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         Set<String> chosen = prefs.getStringSet("bar_buttons", null);
         if (chosen == null) chosen = new HashSet<>(Arrays.asList(getResources().getStringArray(R.array.bar_button_defaults)));
         chosen = new HashSet<>(chosen);
-        chosen.add("mpvout");                    // test build: the output switch is always in the bar
         return new HashSet<>(chosen);
     }
 
