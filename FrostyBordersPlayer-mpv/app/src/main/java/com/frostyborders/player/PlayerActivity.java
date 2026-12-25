@@ -69,8 +69,8 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             "prev", "rew", "fwd", "next", "restart", "bookmark", "bookmarks",
             "frosty", "blur", "feather", "smoothing", "grain", "side_crop", "tb_crop", "bars",
             "style", "profile", "speed", "audio", "downscale", "subs", "mpvout"};
-    private static final String[] MPV_OUTPUTS = {MpvPlayer.OUT_GPU_NOSYNC, MpvPlayer.OUT_GPU, MpvPlayer.OUT_DIRECT};
-    private static final String[] MPV_OUTPUT_NAMES = {"GPU, no wait", "GPU", "Hardware direct"};
+    private static final String[] MPV_OUTPUTS = {MpvPlayer.OUT_GPU, MpvPlayer.OUT_DIRECT, MpvPlayer.OUT_GPU_NOSYNC};
+    private static final String[] MPV_OUTPUT_NAMES = {"GPU", "Hardware direct", "GPU, no wait"};
     private static final int[] DOWNSCALE_STEPS = {0, 1080, 720, 540, 480};
     private static final int[] BLUR_STEPS = {0, 50, 75, 100, 150, 200, 300};           // 0 = the script's own
     private static final String[] STYLE_NAMES = {"Frosty", "Clone", "Clone zoomed", "Gradient", "Plain", "Frosty2"};
@@ -262,13 +262,34 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     // then say why (mpv's own errors) instead of leaving a black screen with sound
     private long framesAtReady;
     private boolean videoCheckDone;
+    private int stallRestarts;   // per file: 1 = restarted in the same output, 2 = moved to hardware direct
+
+    /** Starts a fresh mpv at the current position (what fixed the frozen picture in testing). */
+    private void restartMpv() {
+        long pos = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
+        if (player != null) { player.removeListener(playerListener); player.release(); }
+        createPlayer(false);
+        setSource(pos);
+        player.setPlaybackSpeed(settings.speed / 100f);
+        player.prepare();
+        player.setPlayWhenReady(true);
+    }
     private final Runnable videoCheck = () -> {
         if (player == null || renderer == null || !player.hasVideoTrack()) return;
         if (renderer.framesReceived() > framesAtReady) return;          // pictures are arriving
         if (!player.isPlaying()) { videoCheckDone = false; return; }    // paused: check when it plays
-        if (player.useDirectOutput()) {
-            Toast.makeText(this, "No picture from mpv's renderer. Trying the hardware output…", Toast.LENGTH_LONG).show();
-            videoCheckDone = false;
+        if (stallRestarts == 0) {           // picture froze: a fresh mpv in the same output fixes it
+            stallRestarts = 1;
+            restartMpv();
+            return;
+        }
+        if (stallRestarts == 1 && !MpvPlayer.OUT_DIRECT.equals(settings.mpvOutput)) {
+            stallRestarts = 2;              // still frozen: hardware direct, for this video only
+            String keep = settings.mpvOutput;
+            settings.mpvOutput = MpvPlayer.OUT_DIRECT;
+            restartMpv();
+            settings.mpvOutput = keep;
+            Toast.makeText(this, "No picture from mpv's renderer. Using the hardware output…", Toast.LENGTH_LONG).show();
             return;
         }
         String why = player.recentProblems();
@@ -410,6 +431,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     private void openCurrent() {
         uri = playlist.get(index);
+        stallRestarts = 0;
         String name = displayName(uri);
         titleText.setText(playlist.size() > 1 ? name + "   (" + (index + 1) + "/" + playlist.size() + ")" : name);
         long start = settings.resume ? memory.position(uri) : 0;
@@ -586,15 +608,9 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             case "mpvout": {   // test: cycle how mpv hands pictures over, restarting the player
                 int oi = java.util.Arrays.asList(MPV_OUTPUTS).indexOf(s.mpvOutput);
                 String next = MPV_OUTPUTS[(Math.max(0, oi) + 1) % MPV_OUTPUTS.length];
-                prefs.edit().putString("mpv_output", next).apply();
+                prefs.edit().putString("mpv_out", next).apply();
                 settings.mpvOutput = next;
-                long pos = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
-                if (player != null) { player.removeListener(playerListener); player.release(); }
-                createPlayer(false);
-                setSource(pos);
-                player.setPlaybackSpeed(settings.speed / 100f);
-                player.prepare();
-                player.setPlayWhenReady(true);
+                restartMpv();
                 Toast.makeText(this, "mpv output: " + MPV_OUTPUT_NAMES[java.util.Arrays.asList(MPV_OUTPUTS).indexOf(next)],
                         Toast.LENGTH_SHORT).show();
                 break;
