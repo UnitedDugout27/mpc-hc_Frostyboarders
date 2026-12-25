@@ -57,7 +57,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     private final float[] texMatrix = new float[16];
     private final float[] identity = new float[16];
     private final FloatBuffer quad = GlUtil.quad();
-    private boolean haveFrame, frameAvailable;
+    private boolean haveFrame;
+    private int framesPending;               // pictures queued in the SurfaceTexture, not yet taken
     private long frameCount;
     private volatile boolean resetTemporal = true;   // set from the UI thread too
 
@@ -158,7 +159,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         surfaceTexture.setOnFrameAvailableListener(this);
         surface = new Surface(surfaceTexture);
         haveFrame = false;
-        frameAvailable = false;
+        framesPending = 0;
         tA = tB = tPrev = tCur = null;     // old ones belonged to the lost context
         tProbe = null;
         tScaled = null;
@@ -246,14 +247,18 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     @Override
     public void onFrameAvailable(SurfaceTexture st) {
         framesReceived++;
-        synchronized (this) { frameAvailable = true; }
+        synchronized (this) { framesPending++; }
         view.requestRender();
     }
 
     @Override
     public void onDrawFrame(GL10 unused) {
-        boolean newFrame;
-        synchronized (this) { newFrame = frameAvailable; frameAvailable = false; }
+        // Take every picture that's waiting (the last one is drawn): a producer that queues several
+        // between draws (mpv does) would otherwise fill the queue and stall after a couple of frames
+        int pending;
+        synchronized (this) { pending = framesPending; framesPending = 0; }
+        boolean newFrame = pending > 0;
+        for (int i = 1; i < pending; i++) surfaceTexture.updateTexImage();
         if (newFrame) {
             surfaceTexture.updateTexImage();
             surfaceTexture.getTransformMatrix(texMatrix);
