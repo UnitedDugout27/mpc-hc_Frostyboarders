@@ -265,6 +265,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private int stallRestarts;   // per file: 1 = restarted in the same output, 2 = moved to hardware direct
 
     /** Starts a fresh mpv at the current position (what fixed the frozen picture in testing). */
+    private long lastStartMs;
     private void restartMpv() {
         long pos = player != null ? Math.max(0, player.getCurrentPosition()) : 0;
         if (player != null) { player.removeListener(playerListener); player.release(); }
@@ -285,6 +286,8 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             if (player == null || renderer == null || !player.isPlaying() || !player.hasVideoTrack()) {
                 stuckSeconds = 0; watchFrames = -1; return;
             }
+            // A (re)started mpv gets a head start before its first picture counts as late
+            if (android.os.SystemClock.uptimeMillis() - lastStartMs < 1500) { stuckSeconds = 0; watchFrames = -1; return; }
             long frames = renderer.framesReceived(), pos = player.getCurrentPosition();
             boolean stuck = frames == watchFrames && pos > watchPos + 250;   // sound moving, picture not
             watchFrames = frames; watchPos = pos;
@@ -313,6 +316,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
 
     private void setSource(long positionMs) {
         videoCheckDone = false;
+        lastStartMs = android.os.SystemClock.uptimeMillis();
         player.setMediaItem(MediaItem.fromUri(uri), positionMs);
     }
 

@@ -266,7 +266,6 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     protected ListenableFuture<?> handleSetVideoOutput(Object videoOutput) {
         if (mpv != null && videoOutput instanceof Surface) {
             mpv.attachSurface((Surface) videoOutput);
-            surfaceAttached = true;
             // A size for mpv's video output from the start (the video's own size follows when known)
             mpv.setPropertyString("android-surface-size", videoSize.width > 0
                     ? videoSize.width + "x" + videoSize.height : "1920x1080");
@@ -283,7 +282,6 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
             mpv.setPropertyString("vo", "null");
             mpv.setOptionString("force-window", "no");
             mpv.detachSurface();
-            surfaceAttached = false;
         }
         return Futures.immediateVoidFuture();
     }
@@ -399,10 +397,8 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     }
 
     boolean hasVideoTrack() {
-        // A moving picture only: a music file's cover art is a single still, never "frozen"
-        if (mpv == null || !"video".equals(mpv.getPropertyString("current-tracks/video/type"))) return false;
-        Boolean art = mpv.getPropertyBoolean("current-tracks/video/albumart"), still = mpv.getPropertyBoolean("current-tracks/video/image");
-        return !Boolean.TRUE.equals(art) && !Boolean.TRUE.equals(still);
+        for (Tracks.Group g : tracks.getGroups()) if (g.getType() == C.TRACK_TYPE_VIDEO) return true;
+        return false;
     }
 
     /**
@@ -465,24 +461,8 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         mpv.setPropertyString("android-surface-size", w + "x" + h);
         applySubtitleArea();
         VideoSize vs = new VideoSize(w, h);
-        if (!vs.equals(videoSize)) {
-            boolean live = surfaceAttached && !OUT_DIRECT.equals(output) && !directOutput;
-            // Changing the picture size under a running output freezes mpv on the box, so the
-            // output is switched off while the app resizes, then back on at the new size
-            if (live) mpv.setPropertyString("vo", "null");
-            videoSize = vs;
-            invalidateState();
-            if (live) {
-                final int gen = ++voGen;
-                mainHandler.postDelayed(() -> {
-                    if (mpv != null && surfaceAttached && gen == voGen) mpv.setPropertyString("vo", "gpu");
-                }, 150);
-            }
-        }
+        if (!vs.equals(videoSize)) { videoSize = vs; invalidateState(); }
     }
-    private boolean surfaceAttached;
-    private int voGen;
-    private final android.os.Handler mainHandler = new android.os.Handler(Looper.getMainLooper());
 
     /** What mpv opens: content:// through a file descriptor it closes itself, else the URI or path. */
     @Nullable
