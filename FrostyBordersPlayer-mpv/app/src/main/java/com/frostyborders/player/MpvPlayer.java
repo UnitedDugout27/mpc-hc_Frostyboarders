@@ -114,6 +114,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
             mpv.setOptionString("hwdec", "mediacodec");
             mpv.setOptionString("vo", "mediacodec_embed");
         }
+        mpv.setOptionString("sub-fonts-dir", SubFonts.prepare(this.context));   // a few of the device's fonts
         mpv.init();
         mpv.addObserver(this);
         mpv.addLogObserver(this);
@@ -142,11 +143,41 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         applySubtitleArea();
     }
 
+    /** Settings > Subtitle look, in mpv's terms. */
+    void setSubtitleLook(FrostySettings s) {
+        subTop = s.subTop;
+        if (mpv == null) return;
+        try {
+            mpv.setPropertyString("sub-color", s.subColor);
+            mpv.setPropertyString("sub-font", SubFonts.family(s.subFont));
+            mpv.setPropertyDouble("sub-scale", s.subSize / 100.0);
+            mpv.setPropertyString("sub-border-style", "box".equals(s.subEdge) ? "background-box" : "outline-and-shadow");
+            mpv.setPropertyString("sub-back-color", "box".equals(s.subEdge) ? "#B0000000" : "#80000000");
+            mpv.setPropertyDouble("sub-outline-size", "outline".equals(s.subEdge) ? 3.0 : "shadow".equals(s.subEdge) ? 0.8 : 0.0);
+            mpv.setPropertyDouble("sub-shadow-offset", "shadow".equals(s.subEdge) ? 2.5 : 0.0);
+            mpv.setPropertyString("sub-ass-override", s.subOverride ? "force" : "scale");
+        } catch (Exception e) {
+            Log.w(TAG, "subtitle look: " + e);
+        }
+        applySubtitleArea();
+    }
+    private boolean subTop = true;
+
     private void applySubtitleArea() {
         if (mpv == null) return;
-        // sub-pos: 100 = the frame's bottom edge; the shown part ends at visV1
-        double pos = Math.max(50.0, Math.min(100.0, visV1 * 100.0));
-        mpv.setPropertyDouble("sub-pos", pos);
+        if (subTop) {
+            // Top of the shown part: aligned to the top, pushed down past any cropped-off rows
+            // (sub-margin-y is in pixels of a 720-line-high frame; 22 is mpv's default)
+            mpv.setPropertyString("sub-align-y", "top");
+            mpv.setPropertyDouble("sub-pos", 100.0);
+            mpv.setPropertyString("sub-margin-y", String.valueOf(Math.round(22 + Math.max(0, visV0) * 720)));
+        } else {
+            mpv.setPropertyString("sub-align-y", "bottom");
+            mpv.setPropertyString("sub-margin-y", "22");
+            // sub-pos: 100 = the frame's bottom edge; the shown part ends at visV1
+            double pos = Math.max(50.0, Math.min(100.0, visV1 * 100.0));
+            mpv.setPropertyDouble("sub-pos", pos);
+        }
         // sub-margin-x is in pixels of a 720-line-high frame (25 is mpv's default)
         double aspect = videoW > 0 && videoH > 0 ? videoW / (double) videoH : 16.0 / 9.0;
         double side = Math.max(0, Math.max(visU0, 1 - visU1));

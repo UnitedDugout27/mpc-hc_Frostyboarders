@@ -232,6 +232,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private void createPlayer(boolean unused) {
         player = new MpvPlayer(this, settings.mpvOutput);
         player.setDownscale(settings.downscale);
+        player.setSubtitleLook(settings);
         player.addListener(playerListener);
         if (videoSurface != null) player.setVideoSurface(videoSurface);
     }
@@ -519,7 +520,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         boolean speedChanged = fresh.speed != settings.speed;
         settings = fresh;
         renderer.setSettings(fresh);
-        if (player != null) player.setDownscale(fresh.downscale);
+        if (player != null) { player.setDownscale(fresh.downscale); player.setSubtitleLook(fresh); }
         if (gestureDetector != null) gestureDetector.setOnDoubleTapListener(fresh.gestures ? doubleTaps : null);
         if (speedChanged && player != null) player.setPlaybackSpeed(fresh.speed / 100f);
         if (barsChanged) startBarDetection();

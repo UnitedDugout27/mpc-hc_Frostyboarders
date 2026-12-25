@@ -39,6 +39,12 @@ public final class FrostySettings {
     public boolean tapPlayPause = true; // tap = play/pause (long-press = controls); false swaps them
     public boolean gestures = true;    // swipe volume / drag seek / double-tap skip
     public boolean subsDefault = true; // subtitles on when a video starts
+    public String subColor = "#FFFF00";       // subtitle text colour
+    public String subFont = "sans";           // sans, serif, mono, condensed, casual, cursive, smallcaps
+    public int subSize = 100;                 // % of the normal size
+    public boolean subTop = true;             // top of the screen (else bottom)
+    public String subEdge = "outline";        // outline, shadow, box, none
+    public boolean subOverride = true;        // also restyle subtitles that carry their own styles (ASS/SSA)
     public String nightMode = NightFilter.OFF;   // night filter: off, on, schedule
     public int nightWarmth = 60;                 // 0..100: how amber
     public int nightBrightness = 70;             // 5..100: % of normal brightness
@@ -85,6 +91,12 @@ public final class FrostySettings {
         s.tapPlayPause = !"controls".equals(p.getString("tap_action", "play_pause"));
         s.gestures = p.getBoolean("gestures", s.gestures);
         s.subsDefault = p.getBoolean("subs_default", s.subsDefault);
+        s.subColor = p.getString("sub_color", s.subColor);
+        s.subFont = p.getString("sub_font", s.subFont);
+        s.subSize = p.getInt("sub_size", s.subSize);
+        s.subTop = "top".equals(p.getString("sub_position", "top"));
+        s.subEdge = p.getString("sub_edge", s.subEdge);
+        s.subOverride = p.getBoolean("sub_override", s.subOverride);
         s.nightMode = p.getString("night_mode", s.nightMode);
         s.nightWarmth = p.getInt("night_warmth", s.nightWarmth);
         s.nightBrightness = p.getInt("night_brightness", s.nightBrightness);

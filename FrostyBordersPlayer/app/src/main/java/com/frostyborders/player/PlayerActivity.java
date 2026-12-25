@@ -191,8 +191,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         buttonRow = findViewById(R.id.buttons);
         videoZone = findViewById(R.id.video_zone);
         subtitleView = findViewById(R.id.subtitles);
-        subtitleView.setUserDefaultStyle();               // the system's caption style and size
-        subtitleView.setUserDefaultTextSize();
+        applySubtitleLook();                              // Settings > Subtitle look
         glView.addOnLayoutChangeListener((lv, l1, t1, r1, b1, l0, t0, r0, b0) -> updateSubtitleViewport());
         zoneIcon = findViewById(R.id.zone_icon);
         videoZone.setOnFocusChangeListener((v, has) -> {
@@ -236,6 +235,61 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     private Tracks lastTracks = Tracks.EMPTY;
     private DataSource.Factory dataSources;
     private SubtitleView subtitleView;
+    private java.util.List<androidx.media3.common.text.Cue> lastCues = java.util.Collections.emptyList();
+
+    /** Settings > Subtitle look: colour, font, size and edge. */
+    private void applySubtitleLook() {
+        if (subtitleView == null) return;
+        FrostySettings s = settings;
+        int fg;
+        try { fg = Color.parseColor(s.subColor); } catch (Exception e) { fg = Color.YELLOW; }
+        int edgeType;
+        switch (s.subEdge) {
+            case "shadow": edgeType = androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW; break;
+            case "none": case "box": edgeType = androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_NONE; break;
+            default: edgeType = androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE;
+        }
+        int bg = "box".equals(s.subEdge) ? 0xB0000000 : Color.TRANSPARENT;
+        subtitleView.setStyle(new androidx.media3.ui.CaptionStyleCompat(fg, bg, Color.TRANSPARENT,
+                edgeType, Color.BLACK, subTypeface(s.subFont)));
+        subtitleView.setFractionalTextSize(androidx.media3.ui.SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * s.subSize / 100f);
+        subtitleView.setApplyEmbeddedStyles(!s.subOverride);
+        subtitleView.setApplyEmbeddedFontSizes(!s.subOverride);
+        subtitleView.setCues(placeCues(lastCues));
+    }
+
+    private static android.graphics.Typeface subTypeface(String font) {
+        String family;
+        switch (font) {
+            case "serif": family = "serif"; break;
+            case "mono": family = "monospace"; break;
+            case "condensed": family = "sans-serif-condensed"; break;
+            case "casual": family = "casual"; break;
+            case "cursive": family = "cursive"; break;
+            case "smallcaps": family = "sans-serif-smallcaps"; break;
+            default: family = "sans-serif";
+        }
+        return android.graphics.Typeface.create(family, android.graphics.Typeface.NORMAL);
+    }
+
+    /** Top position: text cues moved to the top of the screen (picture cues, e.g. DVD/Blu-ray, stay put). */
+    private java.util.List<androidx.media3.common.text.Cue> placeCues(java.util.List<androidx.media3.common.text.Cue> in) {
+        if (!settings.subTop || in.isEmpty()) return in;
+        java.util.List<androidx.media3.common.text.Cue> out = new java.util.ArrayList<>(in.size());
+        int line = 0;
+        for (androidx.media3.common.text.Cue c : in) {
+            if (c.bitmap != null || (!settings.subOverride && c.line != androidx.media3.common.text.Cue.DIMEN_UNSET
+                    && c.lineType == androidx.media3.common.text.Cue.LINE_TYPE_FRACTION && c.line < 0.5f)) {
+                out.add(c);                      // pictures, and styled cues already placed up top
+                continue;
+            }
+            out.add(c.buildUpon()
+                    .setLine(0.04f + 0.08f * line++, androidx.media3.common.text.Cue.LINE_TYPE_FRACTION)
+                    .setLineAnchor(androidx.media3.common.text.Cue.ANCHOR_TYPE_START)
+                    .build());
+        }
+        return out;
+    }
 
     /**
      * ExoPlayer with FFmpeg decoders as a backup: the device's own (hardware) decoders come first and
@@ -362,7 +416,8 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                 else setControlsVisible(true);
             }
             @Override public void onCues(CueGroup cues) {
-                if (subtitleView != null) subtitleView.setCues(cues.cues);
+                lastCues = cues.cues;
+                if (subtitleView != null) subtitleView.setCues(placeCues(cues.cues));
             }
             @Override public void onTracksChanged(Tracks tracks) {
                 if (!tracks.getGroups().isEmpty()) lastTracks = tracks;
@@ -516,6 +571,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                 || fresh.barsCoverage != settings.barsCoverage || fresh.barsSamples != settings.barsSamples;
         boolean speedChanged = fresh.speed != settings.speed;
         settings = fresh;
+        applySubtitleLook();
         renderer.setSettings(fresh);
         if (gestureDetector != null) gestureDetector.setOnDoubleTapListener(fresh.gestures ? doubleTaps : null);
         if (speedChanged && player != null) player.setPlaybackSpeed(fresh.speed / 100f);

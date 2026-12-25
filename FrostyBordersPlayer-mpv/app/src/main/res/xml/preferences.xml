@@ -167,6 +167,33 @@
             app:summary="For every video." />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="Subtitle look" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="sub_position" app:title="Position" app:iconSpaceReserved="false"
+            app:defaultValue="top" app:entries="@array/sub_position_entries" app:entryValues="@array/sub_position_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="sub_color" app:title="Text colour" app:iconSpaceReserved="false"
+            app:defaultValue="#FFFF00" app:entries="@array/sub_color_entries" app:entryValues="@array/sub_color_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="sub_font" app:title="Font" app:iconSpaceReserved="false"
+            app:defaultValue="sans" app:entries="@array/sub_font_entries" app:entryValues="@array/sub_font_values"
+            app:useSimpleSummaryProvider="true" />
+        <SeekBarPreference
+            app:key="sub_size" app:title="Size (%)" app:iconSpaceReserved="false"
+            android:defaultValue="100" app:min="50" android:max="200" app:seekBarIncrement="10" app:showSeekBarValue="true" />
+        <ListPreference
+            app:key="sub_edge" app:title="Edge" app:iconSpaceReserved="false"
+            app:defaultValue="outline" app:entries="@array/sub_edge_entries" app:entryValues="@array/sub_edge_values"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            app:key="sub_override" app:defaultValue="true" app:iconSpaceReserved="false"
+            app:title="Use this look for styled subtitles too"
+            app:summaryOn="Styled subtitles (ASS/SSA, often in anime and MKVs) get these settings as well"
+            app:summaryOff="Styled subtitles keep their own colours, fonts and positions" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="Night filter" app:iconSpaceReserved="false">
         <ListPreference
             app:key="night_mode" app:title="Night filter" app:iconSpaceReserved="false"

@@ -152,4 +152,12 @@
         <item>on</item>
         <item>schedule</item>
     </string-array>
+    <string-array name="sub_position_entries"><item>Top of the screen</item><item>Bottom of the screen</item></string-array>
+    <string-array name="sub_position_values" translatable="false"><item>top</item><item>bottom</item></string-array>
+    <string-array name="sub_color_entries"><item>Yellow</item><item>White</item><item>Light grey</item><item>Light yellow</item><item>Cyan</item><item>Light green</item><item>Orange</item><item>Pink</item></string-array>
+    <string-array name="sub_color_values" translatable="false"><item>#FFFF00</item><item>#FFFFFF</item><item>#C8C8C8</item><item>#FFF5A0</item><item>#00FFFF</item><item>#90FF90</item><item>#FFB040</item><item>#FF9ED8</item></string-array>
+    <string-array name="sub_font_entries"><item>Sans (Roboto)</item><item>Serif</item><item>Monospace</item><item>Condensed</item><item>Casual</item><item>Cursive</item><item>Small capitals</item></string-array>
+    <string-array name="sub_font_values" translatable="false"><item>sans</item><item>serif</item><item>mono</item><item>condensed</item><item>casual</item><item>cursive</item><item>smallcaps</item></string-array>
+    <string-array name="sub_edge_entries"><item>Outline</item><item>Drop shadow</item><item>Dark box behind</item><item>None</item></string-array>
+    <string-array name="sub_edge_values" translatable="false"><item>outline</item><item>shadow</item><item>box</item><item>none</item></string-array>
 </resources>
