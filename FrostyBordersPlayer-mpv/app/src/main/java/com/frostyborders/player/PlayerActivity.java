@@ -67,7 +67,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
     /** Every bottom-bar button, in the order they appear. Ids match res/values/strings.xml bar_button_values. */
     private static final String[] BUTTON_ORDER = {
             "prev", "rew", "fwd", "next", "restart", "bookmark", "bookmarks",
-            "frosty", "blur", "feather", "smoothing", "grain", "side_crop", "tb_crop", "bars",
+            "frosty", "blur", "feather", "smoothing", "grain", "side_crop", "tb_crop", "bars", "recheck",
             "style", "profile", "speed", "audio", "downscale", "subs", "mpvout"};
     private static final String[] MPV_OUTPUTS = {MpvPlayer.OUT_GPU, MpvPlayer.OUT_DIRECT, MpvPlayer.OUT_GPU_NOSYNC};
     private static final String[] MPV_OUTPUT_NAMES = {"GPU", "Hardware direct", "GPU, no wait"};
@@ -199,7 +199,9 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         speedButton = findViewById(R.id.speed);
         speedButton.setOnClickListener(v -> showSpeedDialog());
         playButton.setOnClickListener(v -> { togglePlay(); showControlsForAWhile(); });
-        findViewById(R.id.settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.settings).setOnClickListener(v -> startActivity(
+                new Intent(this, SettingsActivity.class).putExtra(SettingsActivity.FROM_PLAYER, true)));
+        prefs.edit().remove("bars_recheck_pending").apply();
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
                 if (fromUser && player != null) {
@@ -420,6 +422,10 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         hideSystemBars();
         reloadSettings();
         handler.post(tick);
+        if (prefs.getBoolean("bars_recheck_pending", false)) {   // Settings > Recheck black bars now
+            prefs.edit().remove("bars_recheck_pending").apply();
+            handler.postDelayed(this::recheckBars, 300);
+        }
     }
 
     @Override
@@ -472,6 +478,18 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         int state = player.getPlaybackState();
         if (state == Player.STATE_IDLE || state == Player.STATE_ENDED) return;
         memory.savePosition(uri, player.getCurrentPosition(), player.getDuration());
+    }
+
+    /** Measures the black bars on the frame on screen now and crops to them until the next video. */
+    private void recheckBars() {
+        if (renderer == null) return;
+        ++barsGeneration;                         // a whole-video check still running mustn't undo this
+        renderer.recheckBars(bars -> {
+            if (isFinishing()) return;
+            Toast.makeText(this, bars == null ? "Recheck: this frame is too dark to find the picture edges. "
+                    + "Pause on a brighter scene and try again." : barsReport(bars).replace("Black bars:", "Recheck, black bars:"),
+                    Toast.LENGTH_LONG).show();
+        });
     }
 
     private void startBarDetection() {
@@ -558,6 +576,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         label("side_crop", "Side crop: " + cropName(s.sideCrop), true);
         label("tb_crop", "Top/bottom crop: " + cropName(s.tbCrop), true);
         label("bars", "Black bars: " + (!s.barsDetect ? "Off" : s.barsScene ? "Scene" : "Whole video"), true);
+        label("recheck", "⟳ Recheck bars", true);
         label("style", "Style: " + STYLE_NAMES[(s.style >= 0 && s.style < STYLE_NAMES.length) ? s.style : 0], s.enabled);
         String profile = FrostyProfiles.activeName(this);
         label("profile", "Profile: " + (profile.isEmpty() ? "–" : profile), true);
@@ -598,6 +617,9 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             case "grain": prefs.edit().putInt("grain", nextStep(GRAIN_STEPS, s.grain)).apply(); break;
             case "side_crop": prefs.edit().putString("side_crop", String.valueOf(nextInList(CROP_STEPS, s.sideCrop))).apply(); break;
             case "tb_crop": prefs.edit().putString("tb_crop", String.valueOf(nextInList(CROP_STEPS, s.tbCrop))).apply(); break;
+            case "recheck":
+                recheckBars();
+                break;
             case "bars": {   // Off -> Whole video -> Scene by scene -> Off
                 if (!s.barsDetect) prefs.edit().putBoolean("bars_detect", true).putString("bars_mode", "file").apply();
                 else if (!s.barsScene) prefs.edit().putString("bars_mode", "scene").apply();

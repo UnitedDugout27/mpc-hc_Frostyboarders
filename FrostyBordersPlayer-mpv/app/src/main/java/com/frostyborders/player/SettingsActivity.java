@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager;
 
 /** Settings screen (res/xml/preferences.xml). The player picks up changes when you return. */
 public class SettingsActivity extends AppCompatActivity {
+    static final String FROM_PLAYER = "from_player";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +53,18 @@ public class SettingsActivity extends AppCompatActivity {
                         + "buffers, so brightness is split over two 8-bit channels for about 16-bit precision.");
                 else if ("8".equals(b)) gpu.setSummary("8-bit: this device's GPU can't blur at 16-bit, so the borders use "
                         + "an 8-bit-friendly blur and dithering to stay smooth.");
+            }
+            Preference recheck = findPreference("bars_recheck");
+            if (recheck != null) {
+                recheck.setOnPreferenceClickListener(p -> {
+                    if (requireActivity().getIntent().getBooleanExtra(FROM_PLAYER, false)) {
+                        getPreferenceManager().getSharedPreferences().edit().putBoolean("bars_recheck_pending", true).apply();
+                        requireActivity().finish();    // back to the video, which rechecks its frame
+                    } else {
+                        toast("Open a video and pause on a scene first, then use this from the player's settings.");
+                    }
+                    return true;
+                });
             }
             Preference forget = findPreference("clear_memory");
             if (forget != null) {

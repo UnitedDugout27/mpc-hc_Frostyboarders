@@ -46,6 +46,7 @@
         <item>Side crop (cycles the presets)</item>
         <item>Top/bottom crop (cycles the presets)</item>
         <item>Black bars detection on/off</item>
+        <item>Recheck black bars on this frame</item>
         <item>Border style (cycles)</item>
         <item>Next profile</item>
         <item>Playback speed</item>
@@ -70,6 +71,7 @@
         <item>side_crop</item>
         <item>tb_crop</item>
         <item>bars</item>
+        <item>recheck</item>
         <item>style</item>
         <item>profile</item>
         <item>speed</item>

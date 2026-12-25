@@ -119,6 +119,9 @@
             app:key="bars_coverage" app:title="Coverage % (whole video)" app:iconSpaceReserved="false"
             app:summary="Crop a bar found in at least this % of the checked frames. 100 = only bars in every frame."
             android:defaultValue="50" app:min="10" android:max="100" app:seekBarIncrement="5" app:showSeekBarValue="true" />
+        <Preference
+            app:key="bars_recheck" app:title="Recheck black bars now" app:iconSpaceReserved="false"
+            app:summary="Goes back to the video and measures the bars on the frame on screen (pause on a scene first). That crop stays until the next video or until you change these settings." />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Cropping (every video, in video pixels)" app:iconSpaceReserved="false">

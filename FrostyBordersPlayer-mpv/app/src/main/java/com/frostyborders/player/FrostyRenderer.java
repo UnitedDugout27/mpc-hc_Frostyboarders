@@ -111,7 +111,14 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         view.requestRender();
     }
 
-    void setBars(float[] b) { bars = b; followKey = null; resetTemporal = true; view.requestRender(); }
+    void setBars(float[] b) { bars = b; manualBars = null; followKey = null; resetTemporal = true; view.requestRender(); }
+
+    /** Bars measured on the frame on screen when asked (Recheck black bars); kept until the next video
+     *  or a change to the black bars settings, and used whatever the detection mode. */
+    private volatile float[] manualBars;
+    interface RecheckListener { void onRechecked(float[] bars); }   // null: no picture edges found
+    private volatile RecheckListener recheckListener;
+    void recheckBars(RecheckListener l) { recheckListener = l; view.requestRender(); }
 
     // Scene-by-scene black bars: the frame drawn small, read back 5 times a second
     private static final int PROBE = 320;
@@ -200,6 +207,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
 
     /** Scene by scene: draws the whole frame at 320x320, reads it back and feeds BarFollower. */
     private void measureBars(FrostySettings s) {
+        if (manualBars != null) return;        // a recheck fixed the crop: don't follow scenes now
         String key = s.barsDarkness + "/" + videoW + "x" + videoH;
         if (!key.equals(followKey)) {           // new video, or new darkness: start again
             followKey = key;
@@ -210,8 +218,17 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
         long now = SystemClock.uptimeMillis();
         if (now < nextProbe) return;
         nextProbe = now + 200;
+        int[] side = probeSides(s);
+        if (side != null && follower.add(side, PROBE, PROBE)) {
+            bars = follower.bars();
+            resetTemporal = true;
+        }
+    }
+
+    /** The frame on screen drawn at 320x320 and scanned: {l, t, r, b} in probe pixels (-1 unclear), null if all dark. */
+    private int[] probeSides(FrostySettings s) {
         if (tProbe == null) tProbe = GlUtil.target8(PROBE, PROBE);
-        if (tProbe == null) return;
+        if (tProbe == null) return null;
         bind(tProbe, PROBE, PROBE);
         GLES20.glUseProgram(progScale);
         GLES20.glUniformMatrix4fv(loc(progScale, "uTexMatrix"), 1, false, texMatrix, 0);
@@ -230,11 +247,23 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
                 probeLuma[dst + x] = (r * 77 + g * 150 + b * 29) >> 8;
             }
         }
-        int[] side = BarDetector.scan(probeLuma, PROBE, PROBE, BarDetector.threshold(s.barsDarkness), BarDetector.JUMP);
-        if (side != null && follower.add(side, PROBE, PROBE)) {
-            bars = follower.bars();
+        return BarDetector.scan(probeLuma, PROBE, PROBE, BarDetector.threshold(s.barsDarkness), BarDetector.JUMP);
+    }
+
+    /** Recheck black bars: measure the frame on screen now (paused or playing) and crop to it. */
+    private void doRecheck(FrostySettings s) {
+        RecheckListener l = recheckListener;
+        recheckListener = null;
+        int[] side = probeSides(s);
+        float[] f = null;
+        if (side != null) {
+            f = new float[4];
+            for (int i = 0; i < 4; i++) f[i] = side[i] < 0 ? 0f : side[i] / (float) PROBE;
+            manualBars = f;
             resetTemporal = true;
         }
+        final float[] out = f;
+        if (l != null) view.post(() -> l.onRechecked(out));
     }
 
     /** (Re)makes the Downscale texture when the size changes. */
@@ -292,6 +321,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
 
         // Scene-by-scene black bars: measure this frame (5 times a second); the crop moves next frame
         if (s.barsDetect && s.barsScene && newFrame) measureBars(s);
+        if (recheckListener != null && haveFrame) doRecheck(s);
 
         // 0. Downscale: the whole video at the size asked for (only ever smaller)
         boolean scaled = false;
@@ -395,7 +425,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
 
     private CropMath.Layout computeLayout(int w, int h) {
         FrostySettings s = settings;
-        float[] b = s.barsDetect ? bars : null;
+        float[] mb = manualBars;
+        float[] b = mb != null ? mb : s.barsDetect ? bars : null;
         return CropMath.compute(videoW, videoH, videoPar, w, h,
                 s.cropLeft, s.cropTop, s.cropRight, s.cropBottom, b, s.sideCrop, s.tbCrop);
     }
