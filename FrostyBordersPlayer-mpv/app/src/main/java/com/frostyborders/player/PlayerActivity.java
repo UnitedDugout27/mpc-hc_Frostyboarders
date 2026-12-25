@@ -275,21 +275,21 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         player.setPlayWhenReady(true);
     }
     // Watches the whole time a video plays: if the sound moves on but no new picture arrives for
-    // 3 seconds, start a fresh mpv at the same spot (that's what brings the picture back on the box).
+    // about a second, start a fresh mpv at the same spot (that's what brings the picture back on the box).
     // Twice at most per video, then hardware direct for that video.
     private long watchFrames = -1, watchPos = -1;
     private int stuckSeconds;
     private final Runnable videoWatch = new Runnable() {
         @Override public void run() {
-            handler.postDelayed(this, 1000);
+            handler.postDelayed(this, 500);
             if (player == null || renderer == null || !player.isPlaying() || !player.hasVideoTrack()) {
                 stuckSeconds = 0; watchFrames = -1; return;
             }
             long frames = renderer.framesReceived(), pos = player.getCurrentPosition();
-            boolean stuck = frames == watchFrames && pos > watchPos + 500;   // sound moving, picture not
+            boolean stuck = frames == watchFrames && pos > watchPos + 250;   // sound moving, picture not
             watchFrames = frames; watchPos = pos;
             stuckSeconds = stuck ? stuckSeconds + 1 : 0;
-            if (stuckSeconds < 3) return;
+            if (stuckSeconds < 2) return;   // about 1 second with sound but no new picture
             stuckSeconds = 0; watchFrames = -1;
             if (stallRestarts < 2) {
                 stallRestarts++;
