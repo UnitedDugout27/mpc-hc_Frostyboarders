@@ -79,6 +79,8 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
     // ---- From the UI thread ----------------------------------------------------------
 
     private volatile int bufW, bufH;
+    private volatile long framesReceived;            // pictures that reached the Surface (mpv check)
+    long framesReceived() { return framesReceived; }
 
     /** mpv build: told the part of the frame that's shown, so it can keep subtitles inside it. */
     interface CropListener { void onCrop(float u0, float v0, float u1, float v1); }
@@ -241,6 +243,7 @@ final class FrostyRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnF
 
     @Override
     public void onFrameAvailable(SurfaceTexture st) {
+        framesReceived++;
         synchronized (this) { frameAvailable = true; }
         view.requestRender();
     }

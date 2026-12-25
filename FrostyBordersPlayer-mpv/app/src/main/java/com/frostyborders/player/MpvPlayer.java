@@ -38,7 +38,7 @@ import dev.jdtech.mpv.MPVLib;
  *
  * All calls on the main thread; mpv's events arrive on its own thread and are posted here.
  */
-final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
+final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, MPVLib.LogObserver {
     private static final String TAG = "MpvPlayer";
 
     private static final Commands COMMANDS = new Commands.Builder().addAll(
@@ -98,6 +98,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
         mpv.setOptionString("demuxer-max-back-bytes", "32MiB");
         mpv.init();
         mpv.addObserver(this);
+        mpv.addLogObserver(this);
         mpv.observeProperty("time-pos", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE);
         mpv.observeProperty("duration", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE);
         mpv.observeProperty("paused-for-cache", MPVLib.MpvFormat.MPV_FORMAT_FLAG);
@@ -215,6 +216,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
     protected ListenableFuture<?> handleRelease() {
         if (mpv != null) {
             mpv.removeObserver(this);
+            mpv.removeLogObserver(this);
             try { mpv.detachSurface(); } catch (Throwable ignored) { }
             mpv.destroy();
             mpv = null;
@@ -246,6 +248,9 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
     protected ListenableFuture<?> handleSetVideoOutput(Object videoOutput) {
         if (mpv != null && videoOutput instanceof Surface) {
             mpv.attachSurface((Surface) videoOutput);
+            // A size for mpv's video output from the start (the video's own size follows when known)
+            mpv.setPropertyString("android-surface-size", videoSize.width > 0
+                    ? videoSize.width + "x" + videoSize.height : "1920x1080");
             mpv.setOptionString("force-window", "yes");
             mpv.setPropertyString("vo", "gpu");
             applySurfaceSize();
@@ -349,6 +354,46 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver {
             invalidateState();
         });
     }
+
+    // ---- mpv's log: warnings and errors kept for the "no picture" message ---------------------
+
+    private final java.util.ArrayDeque<String> problems = new java.util.ArrayDeque<>();
+
+    @Override public void logMessage(String prefix, int level, String text) {
+        if (level > 30) return;                       // fatal 10, error 20, warn 30
+        String line = prefix + ": " + text.trim();
+        Log.w(TAG, line);
+        synchronized (problems) {
+            problems.addLast(line);
+            while (problems.size() > 6) problems.removeFirst();
+        }
+    }
+
+    /** The last few warnings and errors from mpv, newest last. */
+    String recentProblems() {
+        synchronized (problems) { return String.join("\n", problems); }
+    }
+
+    boolean hasVideoTrack() {
+        for (Tracks.Group g : tracks.getGroups()) if (g.getType() == C.TRACK_TYPE_VIDEO) return true;
+        return false;
+    }
+
+    /**
+     * No picture arrived: switch to mpv's simplest output, the device's hardware decoder drawing
+     * straight into the Surface (no subtitles in the picture this way), and reopen the file there.
+     */
+    boolean useDirectOutput() {
+        if (mpv == null || directOutput) return false;
+        directOutput = true;
+        mpv.setPropertyString("hwdec", "mediacodec");
+        mpv.setPropertyString("vo", "mediacodec_embed");
+        startMs = (long) (posSec * 1000);
+        handlePrepare();
+        invalidateState();
+        return true;
+    }
+    private boolean directOutput;
 
     // ---- helpers ------------------------------------------------------------------------------
 

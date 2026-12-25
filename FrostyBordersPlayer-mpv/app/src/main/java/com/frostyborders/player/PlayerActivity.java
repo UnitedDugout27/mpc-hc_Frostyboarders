@@ -228,7 +228,33 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
         if (videoSurface != null) player.setVideoSurface(videoSurface);
     }
 
+    // mpv: when playback starts but no picture reaches the Surface, try mpv's direct output once,
+    // then say why (mpv's own errors) instead of leaving a black screen with sound
+    private long framesAtReady;
+    private boolean videoCheckDone;
+    private final Runnable videoCheck = () -> {
+        if (player == null || renderer == null || !player.hasVideoTrack()) return;
+        if (renderer.framesReceived() > framesAtReady) return;          // pictures are arriving
+        if (!player.isPlaying()) { videoCheckDone = false; return; }    // paused: check when it plays
+        if (player.useDirectOutput()) {
+            Toast.makeText(this, "No picture from mpv's renderer. Trying the hardware output…", Toast.LENGTH_LONG).show();
+            videoCheckDone = false;
+            return;
+        }
+        String why = player.recentProblems();
+        Toast.makeText(this, "mpv isn't sending a picture." + (why.isEmpty() ? "" : "\n" + why), Toast.LENGTH_LONG).show();
+    };
+
+    private void scheduleVideoCheck() {
+        if (videoCheckDone || renderer == null) return;
+        videoCheckDone = true;
+        framesAtReady = renderer.framesReceived();
+        handler.removeCallbacks(videoCheck);
+        handler.postDelayed(videoCheck, 4000);
+    }
+
     private void setSource(long positionMs) {
+        videoCheckDone = false;
         player.setMediaItem(MediaItem.fromUri(uri), positionMs);
     }
 
@@ -287,6 +313,7 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                 if (playing) showControlsForAWhile(); else setControlsVisible(true);
             }
             @Override public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_READY) scheduleVideoCheck();
                 if (state != Player.STATE_ENDED) return;
                 memory.clearPosition(uri);              // finished: next time starts from the beginning
                 if (settings.autoNext && index + 1 < playlist.size()) playIndex(index + 1);
