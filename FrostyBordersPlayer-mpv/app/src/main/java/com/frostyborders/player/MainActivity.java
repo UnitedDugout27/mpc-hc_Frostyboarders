@@ -55,9 +55,10 @@ public class MainActivity extends AppCompatActivity {
 
     // Row kinds
     private static final int K_FOLDER = 0, K_TREE = 1, K_VIDEO = 2, K_ADD_TREE = 3, K_ALL = 4,
-            K_NET = 5, K_SMB_SHARE = 6, K_SMB_DIR = 7, K_ADD_SMB = 8;
+            K_NET = 5, K_SMB_SHARE = 6, K_SMB_DIR = 7, K_ADD_SMB = 8, K_WEB_SITE = 9, K_WEB_DIR = 10, K_ADD_WEB = 11;
     // Place kinds
-    private static final int L_HOME = 0, L_PATH = 1, L_TREE = 2, L_ALL = 3, L_NET = 4, L_SMB = 5;
+    private static final int L_HOME = 0, L_PATH = 1, L_TREE = 2, L_ALL = 3, L_NET = 4, L_SMB = 5, L_WEB = 6;
+    // L_WEB: like L_SMB, for a saved web folder (HFS)
     // L_SMB: docId = the saved share's id, path = folder below its starting folder ("" = top)
 
     private static final Set<String> VIDEO_EXT = new HashSet<>(Arrays.asList(
@@ -155,6 +156,7 @@ public class MainActivity extends AppCompatActivity {
                 if (loc.kind == L_HOME && e.kind == K_TREE) { confirmRemoveTree(e); return true; }
                 if (e.kind == K_VIDEO) { toggleWatched(e); return true; }
                 if (e.kind == K_SMB_SHARE) { shareMenu(e); return true; }
+                if (e.kind == K_WEB_SITE) { siteMenu(e); return true; }
                 return false;
             });
         }
@@ -217,6 +219,78 @@ public class MainActivity extends AppCompatActivity {
         SmbShares.Share sh = SmbShares.get(this, l.docId);
         if (sh == null) return l.title;
         return sh.title() + (l.path.isEmpty() ? "" : "  ›  " + l.path.replace("/", "  ›  "));
+    }
+
+    private String webWhere(Loc l) {
+        WebFolders.Site st = WebFolders.get(this, l.docId);
+        if (st == null) return l.title;
+        return st.title() + (l.path.isEmpty() ? "" : "  ›  " + l.path.replace("/", "  ›  "));
+    }
+
+    private void siteMenu(Entry e) {
+        WebFolders.Site st = WebFolders.get(this, e.docId);
+        if (st == null) return;
+        new AlertDialog.Builder(this).setTitle(st.title())
+                .setItems(new String[]{"Change details", "Remove"}, (d, which) -> {
+                    if (which == 0) editSite(st);
+                    else new AlertDialog.Builder(this).setTitle("Remove " + st.title() + "?")
+                            .setMessage("Only removes it from this list. Nothing on the server is changed.")
+                            .setPositiveButton("Remove", (d2, w) -> { WebFolders.remove(this, st.id); refresh(); })
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                }).show();
+    }
+
+    /** Add (st == null) or change a web folder (HFS): checks it lists before saving. */
+    private void editSite(WebFolders.Site st) {
+        final WebFolders.Site s = st != null ? st : new WebFolders.Site();
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        android.widget.EditText address = field(box,
+                "Address, as HFS shows it (e.g. 192.168.1.20:8080), optionally with a folder (…:8080/Movies)",
+                st == null ? "" : s.base + (s.folder.isEmpty() ? "" : "/" + s.folder),
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        android.widget.EditText user = field(box, "Username (blank if HFS doesn't ask for one)", st == null ? "" : s.user,
+                android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText pass = field(box, "Password", st == null ? "" : s.pass,
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        android.widget.EditText label = field(box, "Name to show in the list (optional)", st == null ? "" : s.label,
+                android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle(st == null ? "Add a web folder (HFS)" : "Change " + st.title())
+                .setView(scroll)
+                .setPositiveButton("Connect and save", null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dlg.setOnShowListener(d -> dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String a = address.getText().toString().trim();
+            if (a.isEmpty()) { Toast.makeText(this, "Enter the address HFS shows.", Toast.LENGTH_LONG).show(); return; }
+            WebFolders.Site t = new WebFolders.Site();
+            t.id = s.id;
+            try { WebFolders.parseAddress(t, a); }
+            catch (Exception ex) { Toast.makeText(this, "That address doesn't look right.", Toast.LENGTH_LONG).show(); return; }
+            t.user = user.getText().toString().trim();
+            t.pass = pass.getText().toString();
+            t.label = label.getText().toString().trim();
+            v.setEnabled(false);
+            Toast.makeText(this, "Connecting to " + t.base + "…", Toast.LENGTH_SHORT).show();
+            io.execute(() -> {
+                String why = WebFolders.test(t);
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    v.setEnabled(true);
+                    if (why != null) { Toast.makeText(this, why, Toast.LENGTH_LONG).show(); return; }
+                    WebFolders.save(this, t);
+                    dlg.dismiss();
+                    Toast.makeText(this, "Connected. " + t.title() + " saved.", Toast.LENGTH_SHORT).show();
+                    refresh();
+                });
+            });
+        }));
+        dlg.show();
     }
 
     private void shareMenu(Entry e) {
@@ -437,6 +511,9 @@ public class MainActivity extends AppCompatActivity {
             case K_SMB_SHARE: case K_SMB_DIR:
                 go(new Loc(L_SMB, e.name, e.path, null, e.docId)); break;
             case K_ADD_SMB: editShare(null); break;
+            case K_WEB_SITE: case K_WEB_DIR:
+                go(new Loc(L_WEB, e.name, e.path, null, e.docId)); break;
+            case K_ADD_WEB: editSite(null); break;
             case K_ADD_TREE:
                 try { pickTree.launch(null); }
                 catch (ActivityNotFoundException ex) {
@@ -562,24 +639,26 @@ public class MainActivity extends AppCompatActivity {
         } else if (kind == L_NET) {
             back.push(home());
             loc = new Loc(L_NET, "Network shares", null, null, null);
-        } else if (kind == L_SMB) {
+        } else if (kind == L_SMB || kind == L_WEB) {
             String id = browserPrefs.getString("last_doc", null), path = browserPrefs.getString("last_path", "");
-            SmbShares.Share sh = id == null ? null : SmbShares.get(this, id);
-            if (sh == null) return;
+            String top = null;
+            if (id != null && kind == L_SMB) { SmbShares.Share sh = SmbShares.get(this, id); if (sh != null) top = sh.title(); }
+            if (id != null && kind == L_WEB) { WebFolders.Site st = WebFolders.get(this, id); if (st != null) top = st.title(); }
+            if (top == null) return;
             back.push(home());
             back.push(new Loc(L_NET, "Network shares", null, null, null));
             // the trail inside the share, so Back walks up folder by folder
             if (path != null && !path.isEmpty()) {
-                back.push(new Loc(L_SMB, sh.title(), "", null, id));
+                back.push(new Loc(kind, top, "", null, id));
                 String[] parts = path.split("/");
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < parts.length - 1; i++) {
                     if (sb.length() > 0) sb.append('/');
                     sb.append(parts[i]);
-                    back.push(new Loc(L_SMB, parts[i], sb.toString(), null, id));
+                    back.push(new Loc(kind, parts[i], sb.toString(), null, id));
                 }
             }
-            loc = new Loc(L_SMB, title, path == null ? "" : path, null, id);
+            loc = new Loc(kind, title, path == null ? "" : path, null, id);
         }
     }
 
@@ -600,6 +679,7 @@ public class MainActivity extends AppCompatActivity {
                 error = l.kind == L_TREE
                         ? "Can't open this folder any more. Go back and add it again with \"Add a folder\"."
                         : l.kind == L_SMB ? SmbShares.explain(ex) + " Hold the share in Network shares to change its details."
+                        : l.kind == L_WEB ? WebFolders.explain(ex) + " Hold it in Network shares to change its details."
                         : "Can't read this folder.";
             }
             final List<Entry> result = es;
@@ -616,19 +696,19 @@ public class MainActivity extends AppCompatActivity {
         for (Entry e : es) {
             rows.add(rowText(l, e));
             if (e.kind == K_VIDEO) videos++;
-            if (e.kind == K_FOLDER || e.kind == K_SMB_DIR || (e.kind == K_TREE && l.kind != L_HOME)) folders++;
+            if (e.kind == K_FOLDER || e.kind == K_SMB_DIR || e.kind == K_WEB_DIR || (e.kind == K_TREE && l.kind != L_HOME)) folders++;
         }
         adapter.clear();
         adapter.addAll(rows);
         adapter.notifyDataSetChanged();
-        where.setText(l.kind == L_PATH ? prettyPath(l.path) : l.kind == L_SMB ? smbWhere(l) : l.title);
+        where.setText(l.kind == L_PATH ? prettyPath(l.path) : l.kind == L_SMB ? smbWhere(l) : l.kind == L_WEB ? webWhere(l) : l.title);
 
         if (error != null) status.setText(error);
         else if (l.kind == L_HOME && !havePermission)
             status.setText(getString(R.string.no_permission) + " Folders you add still work.");
         else if (l.kind == L_HOME) status.setText("Pick a folder. Hold a folder you added to remove it.");
-        else if (l.kind == L_NET) status.setText(es.size() <= 1 ? "Add a shared folder from a Windows PC or NAS."
-                : "Pick a share. Hold one to change or remove it.");
+        else if (l.kind == L_NET) status.setText(es.size() <= 2 ? "Add a Windows shared folder, or an HFS web file server."
+                : "Pick one. Hold one to change or remove it.");
         else if (videos == 0 && folders == 0) status.setText(R.string.no_videos);
         else status.setText(count(folders, "folder") + (folders > 0 && videos > 0 ? ", " : "")
                 + (videos > 0 || folders == 0 ? count(videos, "video") : ""));
@@ -651,10 +731,13 @@ public class MainActivity extends AppCompatActivity {
             case K_TREE: icon = l.kind == L_HOME ? "📂" : "📁"; name = e.name; break;
             case K_ALL: icon = "🎞"; name = "All videos"; meta = "(" + e.count + ")"; break;
             case K_ADD_TREE: icon = "➕"; name = "Add a folder (USB drive, SD card, …)"; break;
-            case K_NET: icon = "🌐"; name = "Network shares (Windows PC, NAS)"; break;
+            case K_NET: icon = "🌐"; name = "Network shares (Windows PC, NAS, HFS)"; break;
             case K_SMB_SHARE: icon = "🖧"; name = e.name; break;
             case K_SMB_DIR: icon = "📁"; name = e.name; break;
-            case K_ADD_SMB: icon = "➕"; name = "Add a network share"; break;
+            case K_ADD_SMB: icon = "➕"; name = "Add a Windows shared folder"; break;
+            case K_WEB_SITE: icon = "🌍"; name = e.name; break;
+            case K_WEB_DIR: icon = "📁"; name = e.name; break;
+            case K_ADD_WEB: icon = "➕"; name = "Add a web folder (HFS file server)"; break;
             default: {
                 icon = e.watched ? "✓" : "🎬"; name = e.name;
                 StringBuilder sb = new StringBuilder();
@@ -702,7 +785,27 @@ public class MainActivity extends AppCompatActivity {
             case L_NET: {
                 for (SmbShares.Share sh : SmbShares.all(this))
                     out.add(new Entry(K_SMB_SHARE, sh.title(), "", null, sh.id, 0));
+                for (WebFolders.Site st : WebFolders.all(this))
+                    out.add(new Entry(K_WEB_SITE, st.title(), "", null, st.id, 0));
                 out.add(new Entry(K_ADD_SMB, "", null, null, null, 0));
+                out.add(new Entry(K_ADD_WEB, "", null, null, null, 0));
+                break;
+            }
+            case L_WEB: {
+                WebFolders.Site st = WebFolders.get(this, l.docId);
+                if (st == null) throw new IllegalStateException("This web folder was removed.");
+                List<Entry> fl = new ArrayList<>(), videos = new ArrayList<>();
+                for (WebFolders.Item it : WebFolders.list(st, l.path)) {
+                    String sub = l.path.isEmpty() ? it.name : l.path + "/" + it.name;
+                    Entry e = null;
+                    if (it.dir) fl.add(e = new Entry(K_WEB_DIR, it.name, sub, null, st.id, 0));
+                    else if (isVideo(it.name, null)) videos.add(e = new Entry(K_VIDEO, it.name, null, WebFolders.uri(this, st, sub), null, 0));
+                    if (e != null) e.date = it.date;
+                }
+                fl.sort(order());
+                videos.sort(order());
+                out.addAll(fl);
+                out.addAll(videos);
                 break;
             }
             case L_SMB: {

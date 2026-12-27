@@ -18,6 +18,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Frosty">
 
         <activity
@@ -56,6 +57,12 @@
         <provider
             android:name=".SmbProvider"
             android:authorities="${applicationId}.smb"
+            android:exported="false" />
+
+        <!-- Web folder (HFS) videos, the same way -->
+        <provider
+            android:name=".WebProvider"
+            android:authorities="${applicationId}.web"
             android:exported="false" />
     </application>
 </manifest>
