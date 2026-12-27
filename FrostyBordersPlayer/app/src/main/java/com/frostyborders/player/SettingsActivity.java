@@ -101,6 +101,13 @@ public class SettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
+            Preference about = findPreference("about_version");
+            if (about != null) {
+                try {
+                    about.setSummary(requireContext().getPackageManager()
+                            .getPackageInfo(requireContext().getPackageName(), 0).versionName);
+                } catch (Exception ignored) { }
+            }
             Preference recheck = findPreference("bars_recheck");
             if (recheck != null) {
                 recheck.setOnPreferenceClickListener(p -> {

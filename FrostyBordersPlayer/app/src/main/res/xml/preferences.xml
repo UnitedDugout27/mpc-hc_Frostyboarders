@@ -274,5 +274,8 @@
         <Preference
             app:key="reset" app:title="Reset all settings" app:iconSpaceReserved="false"
             app:summary="Back to the defaults above." />
+        <Preference
+            app:key="about_version" app:title="App version" app:iconSpaceReserved="false"
+            app:selectable="false" />
     </PreferenceCategory>
 </PreferenceScreen>

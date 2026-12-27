@@ -477,11 +477,25 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                 String why = null;                       // the underlying reason, in its own words
                 for (Throwable t = error.getCause(); t != null; t = t.getCause())
                     if (t.getMessage() != null && !t.getMessage().isEmpty()) why = t.getMessage();
-                Toast.makeText(PlayerActivity.this, getString(R.string.cant_play, error.getErrorCodeName())
-                        + (why == null ? "" : "\n" + why)
-                        + (what.isEmpty() ? "" : "\n" + what), Toast.LENGTH_LONG).show();
+                showPlaybackError(error.getErrorCodeName(), why, what);
             }
         };
+
+    /** A playback error in a dialog: the whole reason fits (pop-up messages show only two lines). */
+    private void showPlaybackError(String code, String why, String tracks) {
+        if (isFinishing() || isDestroyed()) return;
+        String version = "";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        StringBuilder msg = new StringBuilder();
+        if (why != null && !why.isEmpty()) msg.append(why).append("\n\n");
+        if (tracks != null && !tracks.isEmpty()) msg.append(tracks).append("\n\n");
+        msg.append("(").append(code).append(", app version ").append(version).append(")");
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Can't play this video")
+                .setMessage(msg.toString())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
 
     /** From FrostyRenderer, on the GL thread: the Surface the decoder should draw into. */
     @Override

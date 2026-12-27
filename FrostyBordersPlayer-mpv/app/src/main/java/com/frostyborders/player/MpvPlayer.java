@@ -288,7 +288,9 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
     private volatile String lastOpenProblem = "Can't open this file";
 
     private ListenableFuture<?> failOpen(String why) {
-        error = new PlaybackException(why == null ? "Can't open this file" : why, null,
+        // with the address, so a photo of the error shows exactly what was asked for
+        String where = item != null && item.localConfiguration != null ? "\n\n" + item.localConfiguration.uri : "";
+        error = new PlaybackException((why == null ? "Can't open this file" : why) + where, null,
                 PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND);
         state = STATE_IDLE;
         return Futures.immediateVoidFuture();
