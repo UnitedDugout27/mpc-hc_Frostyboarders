@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Network shares (Windows PC, NAS) -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <!-- Runs on phones, tablets and Android TV: neither touch nor leanback is required -->
@@ -49,5 +51,11 @@
             android:exported="false"
             android:theme="@style/Theme.Frosty.Settings"
             android:label="@string/settings" />
+
+        <!-- Network share videos, opened by this app's players as normal seekable files -->
+        <provider
+            android:name=".SmbProvider"
+            android:authorities="${applicationId}.smb"
+            android:exported="false" />
     </application>
 </manifest>

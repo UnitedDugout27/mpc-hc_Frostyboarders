@@ -54,9 +54,11 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity {
 
     // Row kinds
-    private static final int K_FOLDER = 0, K_TREE = 1, K_VIDEO = 2, K_ADD_TREE = 3, K_ALL = 4;
+    private static final int K_FOLDER = 0, K_TREE = 1, K_VIDEO = 2, K_ADD_TREE = 3, K_ALL = 4,
+            K_NET = 5, K_SMB_SHARE = 6, K_SMB_DIR = 7, K_ADD_SMB = 8;
     // Place kinds
-    private static final int L_HOME = 0, L_PATH = 1, L_TREE = 2, L_ALL = 3;
+    private static final int L_HOME = 0, L_PATH = 1, L_TREE = 2, L_ALL = 3, L_NET = 4, L_SMB = 5;
+    // L_SMB: docId = the saved share's id, path = folder below its starting folder ("" = top)
 
     private static final Set<String> VIDEO_EXT = new HashSet<>(Arrays.asList(
             "mkv", "mp4", "m4v", "avi", "mov", "ts", "m2ts", "mts", "webm", "mpg", "mpeg", "vob",
@@ -152,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
                 Entry e = entries.get(position);
                 if (loc.kind == L_HOME && e.kind == K_TREE) { confirmRemoveTree(e); return true; }
                 if (e.kind == K_VIDEO) { toggleWatched(e); return true; }
+                if (e.kind == K_SMB_SHARE) { shareMenu(e); return true; }
                 return false;
             });
         }
@@ -206,6 +209,99 @@ public class MainActivity extends AppCompatActivity {
         ArrayList<Uri> pl = memory.recentPlaylist();
         if (pl.isEmpty()) return;
         play(pl, Math.max(0, Math.min(memory.recentIndex(), pl.size() - 1)));
+    }
+
+    // ---- Network shares ----------------------------------------------------------------------------
+
+    private String smbWhere(Loc l) {
+        SmbShares.Share sh = SmbShares.get(this, l.docId);
+        if (sh == null) return l.title;
+        return sh.title() + (l.path.isEmpty() ? "" : "  ›  " + l.path.replace("/", "  ›  "));
+    }
+
+    private void shareMenu(Entry e) {
+        SmbShares.Share sh = SmbShares.get(this, e.docId);
+        if (sh == null) return;
+        new AlertDialog.Builder(this).setTitle(sh.title())
+                .setItems(new String[]{"Change details", "Remove"}, (d, which) -> {
+                    if (which == 0) editShare(sh);
+                    else new AlertDialog.Builder(this).setTitle("Remove " + sh.title() + "?")
+                            .setMessage("Only removes it from this list. Nothing on the share is changed.")
+                            .setPositiveButton("Remove", (d2, w) -> { SmbShares.remove(this, sh.id); refresh(); })
+                            .setNegativeButton(android.R.string.cancel, null).show();
+                }).show();
+    }
+
+    /** Add (sh == null) or change a network share: checks it connects before saving. */
+    private void editShare(SmbShares.Share sh) {
+        final SmbShares.Share s = sh != null ? sh : new SmbShares.Share();
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        android.widget.EditText server = field(box, "Computer name or IP address (e.g. 192.168.1.20 or MYPC)",
+                sh == null ? "" : s.host, android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        android.widget.EditText share = field(box, "Shared folder name, optionally with a folder inside (e.g. Videos or Videos\\TV)",
+                sh == null ? "" : s.share + (s.folder.isEmpty() ? "" : "\\" + s.folder.replace('/', '\\')),
+                android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText user = field(box, "Username (blank for guest access)", sh == null ? "" : s.user,
+                android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText pass = field(box, "Password", sh == null ? "" : s.pass,
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        android.widget.EditText domain = field(box, "Domain or workgroup (usually blank)", sh == null ? "" : s.domain,
+                android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText label = field(box, "Name to show in the list (optional)", sh == null ? "" : s.label,
+                android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle(sh == null ? "Add a network share" : "Change " + sh.title())
+                .setView(scroll)
+                .setPositiveButton("Connect and save", null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dlg.setOnShowListener(d -> dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            SmbShares.Share t = new SmbShares.Share();
+            t.id = s.id;
+            SmbShares.parseAddress(t, server.getText().toString(), share.getText().toString());
+            t.user = user.getText().toString().trim();
+            t.pass = pass.getText().toString();
+            t.domain = domain.getText().toString().trim();
+            t.label = label.getText().toString().trim();
+            if (t.host.isEmpty() || t.share.isEmpty()) {
+                Toast.makeText(this, "Enter the computer and the shared folder's name.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            v.setEnabled(false);
+            Toast.makeText(this, "Connecting to " + t.host + "…", Toast.LENGTH_SHORT).show();
+            io.execute(() -> {
+                String why = SmbShares.test(t);
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    v.setEnabled(true);
+                    if (why != null) { Toast.makeText(this, why, Toast.LENGTH_LONG).show(); return; }
+                    SmbShares.save(this, t);
+                    dlg.dismiss();
+                    Toast.makeText(this, "Connected. " + t.title() + " saved.", Toast.LENGTH_SHORT).show();
+                    refresh();
+                });
+            });
+        }));
+        dlg.show();
+    }
+
+    private android.widget.EditText field(android.widget.LinearLayout box, String hint, String value, int type) {
+        TextView label = new TextView(this);
+        label.setText(hint);
+        label.setTextSize(13);
+        label.setPadding(0, (int) (10 * getResources().getDisplayMetrics().density), 0, 0);
+        box.addView(label);
+        android.widget.EditText et = new android.widget.EditText(this);
+        et.setSingleLine(true);
+        et.setInputType(type);
+        et.setText(value == null ? "" : value);
+        box.addView(et);
+        return et;
     }
 
     /** Hold OK on a video: mark it watched or not watched. */
@@ -337,6 +433,10 @@ public class MainActivity extends AppCompatActivity {
             case K_FOLDER: go(new Loc(L_PATH, e.name, e.path, null, null)); break;
             case K_TREE:   go(new Loc(L_TREE, e.name, null, e.uri, e.docId)); break;
             case K_ALL:    go(new Loc(L_ALL, "All videos", null, null, null)); break;
+            case K_NET:    go(new Loc(L_NET, "Network shares", null, null, null)); break;
+            case K_SMB_SHARE: case K_SMB_DIR:
+                go(new Loc(L_SMB, e.name, e.path, null, e.docId)); break;
+            case K_ADD_SMB: editShare(null); break;
             case K_ADD_TREE:
                 try { pickTree.launch(null); }
                 catch (ActivityNotFoundException ex) {
@@ -459,6 +559,27 @@ public class MainActivity extends AppCompatActivity {
         } else if (kind == L_ALL) {
             back.push(home());
             loc = new Loc(L_ALL, "All videos", null, null, null);
+        } else if (kind == L_NET) {
+            back.push(home());
+            loc = new Loc(L_NET, "Network shares", null, null, null);
+        } else if (kind == L_SMB) {
+            String id = browserPrefs.getString("last_doc", null), path = browserPrefs.getString("last_path", "");
+            SmbShares.Share sh = id == null ? null : SmbShares.get(this, id);
+            if (sh == null) return;
+            back.push(home());
+            back.push(new Loc(L_NET, "Network shares", null, null, null));
+            // the trail inside the share, so Back walks up folder by folder
+            if (path != null && !path.isEmpty()) {
+                back.push(new Loc(L_SMB, sh.title(), "", null, id));
+                String[] parts = path.split("/");
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < parts.length - 1; i++) {
+                    if (sb.length() > 0) sb.append('/');
+                    sb.append(parts[i]);
+                    back.push(new Loc(L_SMB, parts[i], sb.toString(), null, id));
+                }
+            }
+            loc = new Loc(L_SMB, title, path == null ? "" : path, null, id);
         }
     }
 
@@ -478,6 +599,7 @@ public class MainActivity extends AppCompatActivity {
                 es = new ArrayList<>();
                 error = l.kind == L_TREE
                         ? "Can't open this folder any more. Go back and add it again with \"Add a folder\"."
+                        : l.kind == L_SMB ? SmbShares.explain(ex) + " Hold the share in Network shares to change its details."
                         : "Can't read this folder.";
             }
             final List<Entry> result = es;
@@ -494,17 +616,19 @@ public class MainActivity extends AppCompatActivity {
         for (Entry e : es) {
             rows.add(rowText(l, e));
             if (e.kind == K_VIDEO) videos++;
-            if (e.kind == K_FOLDER || (e.kind == K_TREE && l.kind != L_HOME)) folders++;
+            if (e.kind == K_FOLDER || e.kind == K_SMB_DIR || (e.kind == K_TREE && l.kind != L_HOME)) folders++;
         }
         adapter.clear();
         adapter.addAll(rows);
         adapter.notifyDataSetChanged();
-        where.setText(l.kind == L_PATH ? prettyPath(l.path) : l.title);
+        where.setText(l.kind == L_PATH ? prettyPath(l.path) : l.kind == L_SMB ? smbWhere(l) : l.title);
 
         if (error != null) status.setText(error);
         else if (l.kind == L_HOME && !havePermission)
             status.setText(getString(R.string.no_permission) + " Folders you add still work.");
         else if (l.kind == L_HOME) status.setText("Pick a folder. Hold a folder you added to remove it.");
+        else if (l.kind == L_NET) status.setText(es.size() <= 1 ? "Add a shared folder from a Windows PC or NAS."
+                : "Pick a share. Hold one to change or remove it.");
         else if (videos == 0 && folders == 0) status.setText(R.string.no_videos);
         else status.setText(count(folders, "folder") + (folders > 0 && videos > 0 ? ", " : "")
                 + (videos > 0 || folders == 0 ? count(videos, "video") : ""));
@@ -527,6 +651,10 @@ public class MainActivity extends AppCompatActivity {
             case K_TREE: icon = l.kind == L_HOME ? "📂" : "📁"; name = e.name; break;
             case K_ALL: icon = "🎞"; name = "All videos"; meta = "(" + e.count + ")"; break;
             case K_ADD_TREE: icon = "➕"; name = "Add a folder (USB drive, SD card, …)"; break;
+            case K_NET: icon = "🌐"; name = "Network shares (Windows PC, NAS)"; break;
+            case K_SMB_SHARE: icon = "🖧"; name = e.name; break;
+            case K_SMB_DIR: icon = "📁"; name = e.name; break;
+            case K_ADD_SMB: icon = "➕"; name = "Add a network share"; break;
             default: {
                 icon = e.watched ? "✓" : "🎬"; name = e.name;
                 StringBuilder sb = new StringBuilder();
@@ -567,7 +695,31 @@ public class MainActivity extends AppCompatActivity {
                     all.count = vids.size();
                     out.add(all);
                 }
+                out.add(new Entry(K_NET, "", null, null, null, 0));
                 out.add(new Entry(K_ADD_TREE, "", null, null, null, 0));
+                break;
+            }
+            case L_NET: {
+                for (SmbShares.Share sh : SmbShares.all(this))
+                    out.add(new Entry(K_SMB_SHARE, sh.title(), "", null, sh.id, 0));
+                out.add(new Entry(K_ADD_SMB, "", null, null, null, 0));
+                break;
+            }
+            case L_SMB: {
+                SmbShares.Share sh = SmbShares.get(this, l.docId);
+                if (sh == null) throw new IllegalStateException("This share was removed.");
+                List<Entry> fl = new ArrayList<>(), videos = new ArrayList<>();
+                for (SmbShares.Item it : SmbShares.list(sh, l.path)) {
+                    String sub = l.path.isEmpty() ? it.name : l.path + "/" + it.name;
+                    Entry e = null;
+                    if (it.dir) fl.add(e = new Entry(K_SMB_DIR, it.name, sub, null, sh.id, 0));
+                    else if (isVideo(it.name, null)) videos.add(e = new Entry(K_VIDEO, it.name, null, SmbShares.uri(this, sh, sub), null, 0));
+                    if (e != null) e.date = it.date;
+                }
+                fl.sort(order());
+                videos.sort(order());
+                out.addAll(fl);
+                out.addAll(videos);
                 break;
             }
             case L_ALL: {
