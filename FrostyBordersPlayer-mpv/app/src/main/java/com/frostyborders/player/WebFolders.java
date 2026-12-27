@@ -301,6 +301,37 @@ final class WebFolders {
 
     static String authority(Context c) { return c.getPackageName() + ".web"; }
 
+    /** True for a web folder video's address (content://<app>.web/...). */
+    static boolean isWebUri(Context c, Uri u) {
+        return u != null && "content".equals(u.getScheme()) && authority(c).equals(u.getAuthority());
+    }
+
+    /** The saved web folder a video address belongs to, or null. */
+    static Site siteOf(Context c, Uri u) {
+        List<String> seg = u.getPathSegments();
+        return seg.isEmpty() ? null : get(c, seg.get(0));
+    }
+
+    /** The video's real web address (the players stream it directly), or null. */
+    static String httpUrl(Context c, Uri u) {
+        Site s = siteOf(c, u);
+        if (s == null) return null;
+        List<String> seg = u.getPathSegments();
+        StringBuilder sub = new StringBuilder();
+        for (int i = 1; i < seg.size(); i++) { if (sub.length() > 0) sub.append('/'); sub.append(seg.get(i)); }
+        return s.base + urlPath(s, sub.toString(), false);
+    }
+
+    /** The sign-in header for a site's requests (empty if none). */
+    static Map<String, String> headers(Site s) {
+        Map<String, String> h = new LinkedHashMap<>();
+        if (s != null && s.user != null && !s.user.isEmpty()) {
+            String cred = s.user + ":" + (s.pass == null ? "" : s.pass);
+            h.put("Authorization", "Basic " + Base64.encodeToString(cred.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP));
+        }
+        return h;
+    }
+
     /** content://<app>.web/<folder id>/<path below the starting folder> */
     static Uri uri(Context c, Site s, String sub) {
         Uri.Builder b = new Uri.Builder().scheme("content").authority(authority(c)).appendPath(s.id);

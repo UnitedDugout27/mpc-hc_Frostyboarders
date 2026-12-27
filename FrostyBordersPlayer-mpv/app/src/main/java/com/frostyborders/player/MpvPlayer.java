@@ -248,17 +248,49 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
         }
         prepareWaiting = false;
         error = null;
-        String target = mpvTarget(item.localConfiguration.uri);
-        if (target == null) {
-            error = new PlaybackException("Can't open this file", null, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND);
-            return Futures.immediateVoidFuture();
-        }
+        Uri uri = item.localConfiguration.uri;
         state = STATE_BUFFERING;
         loaded = false;
         startSeen = false;
+        final int gen = ++loadGen;
         mpv.setPropertyString("start", String.format(Locale.US, "%.3f", startMs / 1000.0));
         mpv.setPropertyBoolean("pause", !playWhenReady);
+        // Web folder (HFS): mpv streams the address itself, with the sign-in header
+        if (WebFolders.isWebUri(context, uri)) {
+            String url = WebFolders.httpUrl(context, uri);
+            if (url == null) return failOpen("This web folder isn't saved any more");
+            StringBuilder h = new StringBuilder();
+            for (java.util.Map.Entry<String, String> e : WebFolders.headers(WebFolders.siteOf(context, uri)).entrySet())
+                h.append(e.getKey()).append(": ").append(e.getValue());
+            mpv.setPropertyString("http-header-fields", h.toString());
+            mpv.command(new String[]{"loadfile", url, "replace"});
+            return Futures.immediateVoidFuture();
+        }
+        mpv.setPropertyString("http-header-fields", "");
+        // Network share (SMB) files open over the network: not on the main thread
+        if ("content".equals(uri.getScheme()) && SmbShares.authority(context).equals(uri.getAuthority())) {
+            new Thread(() -> {
+                String target = mpvTarget(uri);
+                main.post(() -> {
+                    if (gen != loadGen || mpv == null) return;
+                    if (target == null) { failOpen(lastOpenProblem); invalidateState(); return; }
+                    mpv.command(new String[]{"loadfile", target, "replace"});
+                });
+            }, "smb-open").start();
+            return Futures.immediateVoidFuture();
+        }
+        String target = mpvTarget(uri);
+        if (target == null) return failOpen("Can't open this file");
         mpv.command(new String[]{"loadfile", target, "replace"});
+        return Futures.immediateVoidFuture();
+    }
+    private int loadGen;
+    private volatile String lastOpenProblem = "Can't open this file";
+
+    private ListenableFuture<?> failOpen(String why) {
+        error = new PlaybackException(why == null ? "Can't open this file" : why, null,
+                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND);
+        state = STATE_IDLE;
         return Futures.immediateVoidFuture();
     }
 
@@ -524,6 +556,7 @@ final class MpvPlayer extends SimpleBasePlayer implements MPVLib.EventObserver, 
                 return "fdclose://" + pfd.detachFd();
             } catch (Exception e) {
                 Log.w(TAG, "open " + uri, e);
+                lastOpenProblem = e.getMessage() != null ? e.getMessage() : "Can't open this file";
                 return null;
             }
         }

@@ -304,7 +304,23 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                 ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
                 : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
         renderers.setEnableDecoderFallback(true);     // a decoder that won't start: try the next one
-        if (dataSources == null) dataSources = new DefaultDataSource.Factory(this);
+        if (dataSources == null) {
+            // Web folder (HFS) videos stream straight from the server with Media3's HTTP reader,
+            // the sign-in sent with each request; everything else reads as before
+            DataSource.Factory base = new DefaultDataSource.Factory(this,
+                    new androidx.media3.datasource.DefaultHttpDataSource.Factory()
+                            .setUserAgent("FrostyBordersPlayer")
+                            .setAllowCrossProtocolRedirects(true)
+                            .setConnectTimeoutMs(15000)
+                            .setReadTimeoutMs(30000));
+            dataSources = new androidx.media3.datasource.ResolvingDataSource.Factory(base, spec -> {
+                if (!WebFolders.isWebUri(this, spec.uri)) return spec;
+                String url = WebFolders.httpUrl(this, spec.uri);
+                if (url == null) throw new java.io.FileNotFoundException("This web folder isn't saved any more");
+                return spec.buildUpon().setUri(Uri.parse(url)).build()
+                        .withAdditionalHeaders(WebFolders.headers(WebFolders.siteOf(this, spec.uri)));
+            });
+        }
         // Media3's readers, with FFmpeg's for ASS/PGS/VobSub subtitles (and Matroska fonts)
         DefaultMediaSourceFactory media = new DefaultMediaSourceFactory(this, new FfmpegSubtitleExtractorsFactory());
         media.setDataSourceFactory(dataSources);
@@ -458,7 +474,11 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
                     return;
                 }
                 String what = describeTracks(lastTracks);
+                String why = null;                       // the underlying reason, in its own words
+                for (Throwable t = error.getCause(); t != null; t = t.getCause())
+                    if (t.getMessage() != null && !t.getMessage().isEmpty()) why = t.getMessage();
                 Toast.makeText(PlayerActivity.this, getString(R.string.cant_play, error.getErrorCodeName())
+                        + (why == null ? "" : "\n" + why)
                         + (what.isEmpty() ? "" : "\n" + what), Toast.LENGTH_LONG).show();
             }
         };

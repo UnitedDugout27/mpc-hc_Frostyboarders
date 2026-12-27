@@ -21,7 +21,13 @@ final class BarProbe {
     static float[] detect(Context ctx, Uri uri, int samples, int darkness, int coverage) {
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {
-            mmr.setDataSource(ctx, uri);
+            if (WebFolders.isWebUri(ctx, uri)) {   // web folder (HFS): straight from the server
+                String url = WebFolders.httpUrl(ctx, uri);
+                if (url == null) return new float[4];
+                mmr.setDataSource(url, WebFolders.headers(WebFolders.siteOf(ctx, uri)));
+            } else {
+                mmr.setDataSource(ctx, uri);
+            }
             long durMs = parseLong(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
             int rot = (int) parseLong(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
             int codedW = (int) parseLong(mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));

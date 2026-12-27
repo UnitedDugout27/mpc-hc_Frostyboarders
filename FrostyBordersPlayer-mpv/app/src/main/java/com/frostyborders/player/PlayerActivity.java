@@ -411,7 +411,9 @@ public class PlayerActivity extends AppCompatActivity implements FrostyRenderer.
             }
             @Override public void onPlayerError(PlaybackException error) {
                 String what = describeTracks(lastTracks);
+                String why = error.getMessage();         // the reason, in plain words
                 Toast.makeText(PlayerActivity.this, getString(R.string.cant_play, error.getErrorCodeName())
+                        + (why == null || why.isEmpty() ? "" : "\n" + why)
                         + (what.isEmpty() ? "" : "\n" + what), Toast.LENGTH_LONG).show();
             }
         };
