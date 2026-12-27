@@ -670,7 +670,7 @@ public class MainActivity extends AppCompatActivity {
         return icon + "  " + name + (meta.isEmpty() ? "" : "   " + meta);
     }
 
-    private List<Entry> build(Loc l, boolean perm) {
+    private List<Entry> build(Loc l, boolean perm) throws Exception {
         List<Entry> out = new ArrayList<>();
         switch (l.kind) {
             case L_HOME: {

@@ -238,7 +238,6 @@ final class SmbShares {
                 NtStatus st = ((SMBApiException) t).getStatus();
                 switch (st) {
                     case STATUS_LOGON_FAILURE: return "Wrong username or password.";
-                    case STATUS_ACCOUNT_RESTRICTION: return "This account can't sign in over the network (it may need a password).";
                     case STATUS_BAD_NETWORK_NAME: return "The server has no share with that name.";
                     case STATUS_ACCESS_DENIED: return "This account isn't allowed to open that share or folder.";
                     case STATUS_OBJECT_NAME_NOT_FOUND: case STATUS_OBJECT_PATH_NOT_FOUND:
